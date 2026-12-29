@@ -35,6 +35,8 @@ jobs:
           test "$(git -C /tmp/wireseal rev-parse HEAD)" = "$UPSTREAM_SHA"
 
       - name: Copy source snapshot without upstream Git metadata
+        env:
+          UPSTREAM_SHA: 0bb8ea6c3b9f299930468ca788c3cc46dc429d6c
         run: |
           mkdir -p upstream/wireseal
           rsync -a --delete --exclude='.git' /tmp/wireseal/ upstream/wireseal/
