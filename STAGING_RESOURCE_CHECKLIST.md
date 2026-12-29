@@ -74,3 +74,13 @@ The real resource IDs and account-specific portal/gateway URLs remain explicit p
 Workers Free has a 10 ms CPU limit per Worker invocation. Static asset responses are free/unlimited, but dynamic portal requests still execute Worker code and can exceed 10 ms. Next.js server-side rendering/auth flows must be measured in staging; if they exceed the Free limit, the portal may require optimization or Workers Paid. Do not raise the configured staging CPU cap above 10 ms while using Workers Free.
 
 Current published Free allowances include 100,000 Worker requests/day, KV 100,000 reads/day and 1,000 writes/deletes/list operations/day, D1 5 million rows read/day and 100,000 rows written/day, and Hyperdrive 100,000 database queries/day. SQLite-backed Durable Objects are supported on Free with daily limits; only SQLite-backed Durable Objects are available on Free. Re-check the Cloudflare dashboard before testing because quotas reset daily and account usage is shared.
+
+## Account-specific staging URLs
+
+The existing Mano AI production Worker URL establishes the Cloudflare workers.dev account subdomain as `papahjahat9999`. The prepared staging endpoints are therefore:
+
+- Portal: `https://mano-ai-portal-staging.papahjahat9999.workers.dev`
+- Gateway: `https://mano-ai-gateway-staging.papahjahat9999.workers.dev`
+- Verifier: `https://mano-ai-verifier-staging.papahjahat9999.workers.dev`
+
+The portal auth URL and public API base URL are already set to the portal and gateway staging URLs. Confirm each Worker hostname is available in the Cloudflare account before first deploy.
