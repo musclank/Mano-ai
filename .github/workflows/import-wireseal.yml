@@ -1,0 +1,53 @@
+name: Import Wireseal upstream snapshot
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirm:
+        description: "Type IMPORT to copy the pinned upstream source into upstream/wireseal"
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+concurrency:
+  group: mano-ai-wireseal-import
+  cancel-in-progress: false
+
+jobs:
+  import-upstream:
+    if: ${{ inputs.confirm == 'IMPORT' && github.ref == 'refs/heads/feat/wireseal-core-migration' }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Mano AI migration branch
+        uses: actions/checkout@v4
+        with:
+          ref: feat/wireseal-core-migration
+          fetch-depth: 0
+
+      - name: Clone pinned Wireseal source
+        env:
+          UPSTREAM_SHA: 0bb8ea6c3b9f299930468ca788c3cc46dc429d6c
+        run: |
+          git clone https://github.com/arshiaxbt/wireseal.git /tmp/wireseal
+          git -C /tmp/wireseal checkout --detach "$UPSTREAM_SHA"
+          test "$(git -C /tmp/wireseal rev-parse HEAD)" = "$UPSTREAM_SHA"
+
+      - name: Copy source snapshot without upstream Git metadata
+        run: |
+          mkdir -p upstream/wireseal
+          rsync -a --delete --exclude='.git' /tmp/wireseal/ upstream/wireseal/
+          printf '%s\n' "$UPSTREAM_SHA" > upstream/wireseal/UPSTREAM_COMMIT
+
+      - name: Commit imported snapshot
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add upstream/wireseal
+          if git diff --cached --quiet; then
+            echo "No upstream source changes to import."
+            exit 0
+          fi
+          git commit -m "chore: import pinned Wireseal upstream snapshot"
+          git push origin HEAD:feat/wireseal-core-migration
