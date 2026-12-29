@@ -55,6 +55,9 @@ jobs:
       - name: Check open-source boundaries
         run: pnpm check:oss
 
+      - name: Check Mano AI staging configuration
+        run: pnpm check:mano-staging
+
       - name: Typecheck
         run: pnpm typecheck
 
