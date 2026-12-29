@@ -26,8 +26,8 @@ expect(web.name === 'mano-ai-portal-staging', 'portal Worker name must be mano-a
 expect(web.limits?.cpu_ms === 10, 'portal staging CPU cap must remain 10ms on Workers Free');
 expect(web.vars?.NEXT_PUBLIC_SITE_NAME === 'Mano AI', 'portal staging site name must be Mano AI');
 expect(web.vars?.NEXT_PUBLIC_GITHUB_URL === 'https://github.com/musclank/Mano-ai', 'portal staging repository URL must point to Mano-ai');
-expect(web.vars?.BETTER_AUTH_URL === 'https://mano-ai-portal-staging.papahjahat9999.workers.dev', 'portal staging auth URL must remain an explicit placeholder until account URL is known');
-expect(web.vars?.NEXT_PUBLIC_API_BASE_URL === 'https://mano-ai-gateway-staging.papahjahat9999.workers.dev', 'portal staging API URL must remain an explicit placeholder until gateway URL is known');
+expect(web.vars?.BETTER_AUTH_URL === 'https://mano-ai-portal-staging.papahjahat9999.workers.dev', 'portal staging auth URL must match the Mano AI staging portal Worker URL');
+expect(web.vars?.NEXT_PUBLIC_API_BASE_URL === 'https://mano-ai-gateway-staging.papahjahat9999.workers.dev', 'portal staging API URL must match the Mano AI staging gateway Worker URL');
 expect(web.kv_namespaces?.[0]?.id === 'REPLACE_WITH_MANO_AI_STAGING_KV_ID', 'portal must use a dedicated staging KV namespace placeholder');
 expect(web.d1_databases?.[0]?.database_id === 'REPLACE_WITH_MANO_AI_STAGING_D1_ID', 'portal must use a dedicated staging D1 database placeholder');
 expect(web.hyperdrive?.[0]?.id === 'REPLACE_WITH_MANO_AI_STAGING_HYPERDRIVE_ID', 'portal must use a dedicated staging Hyperdrive placeholder');
