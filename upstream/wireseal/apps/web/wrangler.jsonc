@@ -21,13 +21,13 @@
   },
   "vars": {
     "BETTER_AUTH_URL": "https://wireseal.dev",
-    "NEXT_PUBLIC_SITE_NAME": "Wireseal",
-    "NEXT_PUBLIC_GITHUB_URL": "https://github.com/arshiaxbt/wireseal",
+    "NEXT_PUBLIC_SITE_NAME": "Mano AI",
+    "NEXT_PUBLIC_GITHUB_URL": "https://github.com/musclank/Mano-ai",
     "RECEIPT_STORE_DRIVER": "d1"
   },
   "env": {
     "staging": {
-      "name": "wireseal-web-staging",
+      "name": "mano-ai-portal-staging",
       "limits": { "cpu_ms": 10 },
       "observability": {
         "enabled": true,
@@ -39,41 +39,41 @@
       },
       "vars": {
         "ENVIRONMENT": "staging",
-        "BETTER_AUTH_URL": "https://wireseal-web-staging.example.workers.dev",
+        "BETTER_AUTH_URL": "https://REPLACE_WITH_MANO_AI_STAGING_PORTAL_URL",
         "NEXT_PUBLIC_SITE_NAME": "Wireseal",
         "NEXT_PUBLIC_APP_URL": "https://wireseal-web-staging.example.workers.dev",
-        "NEXT_PUBLIC_API_BASE_URL": "https://wireseal-gateway-staging.example.workers.dev",
+        "NEXT_PUBLIC_API_BASE_URL": "https://REPLACE_WITH_MANO_AI_STAGING_GATEWAY_URL",
         "NEXT_PUBLIC_GITHUB_URL": "https://github.com/arshiaxbt/wireseal",
-        "NEXT_PUBLIC_TURNSTILE_SITE_KEY": "REPLACE_WITH_TURNSTILE_SITE_KEY",
+        "NEXT_PUBLIC_TURNSTILE_SITE_KEY": "REPLACE_WITH_MANO_AI_STAGING_TURNSTILE_SITE_KEY",
         "RECEIPT_STORE_DRIVER": "d1"
       },
       "kv_namespaces": [
         {
           "binding": "GATEWAY_KV",
-          "id": "REPLACE_WITH_STAGING_KV_ID"
+          "id": "REPLACE_WITH_MANO_AI_STAGING_KV_ID"
         }
       ],
       "d1_databases": [
         {
           "binding": "RECEIPTS_D1",
-          "database_name": "wireseal-receipts-staging",
-          "database_id": "REPLACE_WITH_STAGING_D1_ID"
+          "database_name": "mano-ai-receipts-staging",
+          "database_id": "REPLACE_WITH_MANO_AI_STAGING_D1_ID"
         }
       ],
       "hyperdrive": [
         {
           "binding": "NEON_HD",
-          "id": "REPLACE_WITH_STAGING_HYPERDRIVE_ID"
+          "id": "REPLACE_WITH_MANO_AI_STAGING_HYPERDRIVE_ID"
         }
       ],
       "services": [
         {
           "binding": "VERIFIER",
-          "service": "wireseal-verifier-staging"
+          "service": "mano-ai-verifier-staging"
         },
         {
           "binding": "GATEWAY",
-          "service": "wireseal-gateway-staging"
+          "service": "mano-ai-gateway-staging"
         }
       ]
     },
