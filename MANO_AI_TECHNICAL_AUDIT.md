@@ -89,3 +89,10 @@ Phase E — production gate:
 ## 7. Current decision
 
 **NO-GO for deployment or merge.** The source import is successful, but upstream configuration is not production-ready for Mano AI. The next safe task is to establish a separate CI-only staging workspace and run dependency installation, static checks, tests, and builds without deploying Workers.
+
+
+## 8. CI validation result — 2026-12-30
+
+The isolated upstream workspace validation workflow completed successfully after correcting the pnpm setup order. GitHub Actions run #4 (`52566723328`) completed with conclusion `success`. The following steps all passed: pnpm setup, Node setup, frozen-lockfile dependency installation, OSS-boundary check, typecheck, tests, and workspace build.
+
+This validates the imported upstream workspace against its CI checks; it does not validate Cloudflare bindings, secrets, staging runtime behavior, or production readiness. The deployment decision remains **NO-GO** until the staging resources and identity configuration are prepared and smoke-tested.
