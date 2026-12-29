@@ -96,3 +96,19 @@ Phase E — production gate:
 The isolated upstream workspace validation workflow completed successfully after correcting the pnpm setup order. GitHub Actions run #4 (`52566723328`) completed with conclusion `success`. The following steps all passed: pnpm setup, Node setup, frozen-lockfile dependency installation, OSS-boundary check, typecheck, tests, and workspace build.
 
 This validates the imported upstream workspace against its CI checks; it does not validate Cloudflare bindings, secrets, staging runtime behavior, or production readiness. The deployment decision remains **NO-GO** until the staging resources and identity configuration are prepared and smoke-tested.
+
+
+## 9. Mano AI staging identity preparation — 2026-12-30
+
+The staging-only Wrangler environments now use Mano AI Worker names:
+- `mano-ai-portal-staging`
+- `mano-ai-gateway-staging`
+- `mano-ai-verifier-staging`
+
+Staging service bindings, D1 database names, Analytics Engine dataset name, transparency origin, and staging key ID have Mano AI values. Account-specific portal/gateway URLs, Turnstile site key, D1/KV/Hyperdrive IDs remain explicit placeholders. Production blocks remain unchanged.
+
+A static guard was added at `scripts/check-mano-staging-config.mjs` and exposed as `pnpm check:mano-staging`. The CI workflow now runs this check after the OSS boundary check. It validates staging identity, bindings, placeholders, and Free-plan CPU limits. It does not create Cloudflare resources or deploy services.
+
+**Workers Free risk:** staging configs cap each Worker at 10 ms CPU. Static assets may be served without Worker CPU, but dynamic Next.js portal/auth requests can exceed the Free cap. Runtime profiling is required; if the portal exceeds 10 ms, optimize it or consider Workers Paid before launch. The upstream architecture's original 500–1000 ms CPU caps reflect a Paid-plan assumption.
+
+**Current state:** CI run for the new staging guard is in progress at the time of this audit update. No Cloudflare staging resources have been provisioned, no secrets have been entered, and no staging or production Worker has been deployed.
