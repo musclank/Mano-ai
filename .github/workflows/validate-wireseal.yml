@@ -1,0 +1,65 @@
+name: Validate Wireseal import (no deploy)
+
+on:
+  push:
+    branches:
+      - feat/wireseal-core-migration
+    paths:
+      - "upstream/wireseal/**"
+      - ".github/workflows/validate-wireseal.yml"
+  workflow_dispatch:
+    inputs:
+      confirm:
+        description: Type VALIDATE to run checks only
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: wireseal-validation-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  validate:
+    if: github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.confirm == 'VALIDATE' && github.ref == 'refs/heads/feat/wireseal-core-migration')
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: upstream/wireseal
+    steps:
+      - name: Checkout migration branch
+        uses: actions/checkout@v4
+        with:
+          ref: feat/wireseal-core-migration
+          persist-credentials: false
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: upstream/wireseal/pnpm-lock.yaml
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 12.26.0
+          run_install: false
+
+      - name: Install locked dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Check open-source boundaries
+        run: pnpm check:oss
+
+      - name: Typecheck
+        run: pnpm typecheck
+
+      - name: Run tests
+        run: pnpm test
+
+      - name: Build workspaces
+        run: pnpm build
