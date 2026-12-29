@@ -2,7 +2,16 @@
   "name": "mano-ai",
   "version": "0.1.0",
   "private": true,
-  "scripts": { "dev": "next dev", "build": "next build", "start": "next start", "lint": "next lint" },
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "lint": "next lint",
+    "cf:build": "opennextjs-cloudflare build",
+    "cf:preview": "opennextjs-cloudflare build && opennextjs-cloudflare preview",
+    "cf:deploy": "opennextjs-cloudflare build && opennextjs-cloudflare deploy",
+    "cf:upload": "opennextjs-cloudflare build && opennextjs-cloudflare upload"
+  },
   "dependencies": {
     "framer-motion": "^11.11.17",
     "lucide-react": "^0.468.0",
@@ -17,6 +26,8 @@
     "@types/react": "^19.0.3",
     "@types/react-dom": "^19.0.2",
     "tailwindcss": "^4.0.0",
-    "typescript": "^5.7.3"
+    "typescript": "^5.7.3",
+    "@opennextjs/cloudflare": "^1.21.2",
+    "wrangler": "^4.176.2"
   }
 }
