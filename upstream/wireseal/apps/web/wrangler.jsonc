@@ -28,6 +28,7 @@
   "env": {
     "staging": {
       "name": "wireseal-web-staging",
+      "limits": { "cpu_ms": 10 },
       "observability": {
         "enabled": true,
         "redact_query_string": true,
