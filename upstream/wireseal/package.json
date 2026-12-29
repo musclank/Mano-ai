@@ -31,6 +31,7 @@
     "format:check": "oxfmt --check apps packages scripts",
     "knip": "knip --no-exit-code",
     "check:oss": "node scripts/check-oss-boundaries.mjs",
+    "check:mano-staging": "node scripts/check-mano-staging-config.mjs",
     "refresh:assets": "node scripts/render-github-assets.mjs --refresh-live",
     "deploy:staging": "turbo run deploy:staging",
     "deploy:prod": "turbo run deploy:prod"
