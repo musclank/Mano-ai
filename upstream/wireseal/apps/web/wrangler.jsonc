@@ -21,8 +21,8 @@
   },
   "vars": {
     "BETTER_AUTH_URL": "https://wireseal.dev",
-    "NEXT_PUBLIC_SITE_NAME": "Mano AI",
-    "NEXT_PUBLIC_GITHUB_URL": "https://github.com/musclank/Mano-ai",
+    "NEXT_PUBLIC_SITE_NAME": "Wireseal",
+    "NEXT_PUBLIC_GITHUB_URL": "https://github.com/arshiaxbt/wireseal",
     "RECEIPT_STORE_DRIVER": "d1"
   },
   "env": {
@@ -40,10 +40,10 @@
       "vars": {
         "ENVIRONMENT": "staging",
         "BETTER_AUTH_URL": "https://REPLACE_WITH_MANO_AI_STAGING_PORTAL_URL",
-        "NEXT_PUBLIC_SITE_NAME": "Wireseal",
-        "NEXT_PUBLIC_APP_URL": "https://wireseal-web-staging.example.workers.dev",
+        "NEXT_PUBLIC_SITE_NAME": "Mano AI",
+        "NEXT_PUBLIC_APP_URL": "https://REPLACE_WITH_MANO_AI_STAGING_PORTAL_URL",
         "NEXT_PUBLIC_API_BASE_URL": "https://REPLACE_WITH_MANO_AI_STAGING_GATEWAY_URL",
-        "NEXT_PUBLIC_GITHUB_URL": "https://github.com/arshiaxbt/wireseal",
+        "NEXT_PUBLIC_GITHUB_URL": "https://github.com/musclank/Mano-ai",
         "NEXT_PUBLIC_TURNSTILE_SITE_KEY": "REPLACE_WITH_MANO_AI_STAGING_TURNSTILE_SITE_KEY",
         "RECEIPT_STORE_DRIVER": "d1"
       },
