@@ -67,7 +67,7 @@
   "env": {
     "staging": {
       "limits": { "cpu_ms": 10 },
-      "name": "wireseal-gateway-staging",
+      "name": "mano-ai-gateway-staging",
       "observability": {
         "enabled": true,
         "traces": {
@@ -78,22 +78,22 @@
       "vars": {
         "ENVIRONMENT": "staging",
         "RECEIPT_STORE_DRIVER": "d1",
-        "WIRESEAL_ORIGIN": "staging.wireseal.dev/transparency/v1",
-        "WIRESEAL_ED25519_KEY_ID": "wireseal-staging-v2",
+        "WIRESEAL_ORIGIN": "mano-ai-staging/transparency/v1",
+        "WIRESEAL_ED25519_KEY_ID": "mano-ai-staging-v1",
         "GLOBAL_DAILY_REQUEST_BUDGET": "50000",
         "GLOBAL_DAILY_TOKEN_BUDGET": "50000000"
       },
       "d1_databases": [
         {
           "binding": "RECEIPTS_D1",
-          "database_name": "wireseal-receipts-staging",
-          "database_id": "00000000-0000-0000-0000-000000000002"
+          "database_name": "mano-ai-receipts-staging",
+          "database_id": "REPLACE_WITH_MANO_AI_STAGING_D1_ID"
         }
       ],
       "kv_namespaces": [
         {
           "binding": "GATEWAY_KV",
-          "id": "00000000000000000000000000000002"
+          "id": "REPLACE_WITH_MANO_AI_STAGING_KV_ID"
         }
       ],
       "durable_objects": {
@@ -107,19 +107,19 @@
       "hyperdrive": [
         {
           "binding": "NEON_HD",
-          "id": "00000000000000000000000000000002"
+          "id": "REPLACE_WITH_MANO_AI_STAGING_HYPERDRIVE_ID"
         }
       ],
       "analytics_engine_datasets": [
         {
           "binding": "USAGE_AE",
-          "dataset": "wireseal_usage_staging"
+          "dataset": "mano_ai_usage_staging"
         }
       ],
       "services": [
         {
           "binding": "VERIFIER",
-          "service": "wireseal-verifier-staging"
+          "service": "mano-ai-verifier-staging"
         }
       ]
       // Operator AI binding intentionally omitted per Zero-Operator-AI-Spend policy:
