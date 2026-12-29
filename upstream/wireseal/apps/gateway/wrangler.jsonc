@@ -1,0 +1,190 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "wireseal-gateway",
+  "main": "src/index.ts",
+  "compatibility_date": "2025-12-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "limits": {
+    "cpu_ms": 500
+  },
+  "observability": {
+    "enabled": true,
+    "traces": {
+      "enabled": true,
+      "head_sampling_rate": 0.1
+    }
+  },
+  "vars": {
+    "ENVIRONMENT": "dev",
+    "RECEIPT_STORE_DRIVER": "d1",
+    "WIRESEAL_ORIGIN": "wireseal.dev/transparency/v1",
+    "WIRESEAL_ED25519_KEY_ID": "wireseal-v1",
+    "GLOBAL_DAILY_REQUEST_BUDGET": "50000",
+    "GLOBAL_DAILY_TOKEN_BUDGET": "50000000"
+  },
+  "d1_databases": [
+    {
+      "binding": "RECEIPTS_D1",
+      "database_name": "wireseal-receipts-dev",
+      "database_id": "00000000-0000-0000-0000-000000000001"
+    }
+  ],
+  "kv_namespaces": [
+    {
+      "binding": "GATEWAY_KV",
+      "id": "00000000000000000000000000000001"
+    }
+  ],
+  "durable_objects": {
+    "bindings": [
+      {
+        "name": "QUOTA_DO",
+        "class_name": "QuotaCoordinatorDO"
+      }
+    ]
+  },
+  "migrations": [
+    {
+      "tag": "v1",
+      "new_sqlite_classes": ["QuotaCoordinatorDO"]
+    }
+  ],
+  "hyperdrive": [
+    {
+      "binding": "NEON_HD",
+      "id": "00000000000000000000000000000001"
+    }
+  ],
+  "analytics_engine_datasets": [
+    {
+      "binding": "USAGE_AE",
+      "dataset": "wireseal_usage_dev"
+    }
+  ],
+  // Operator AI binding omitted per Zero-Operator-AI-Spend policy.
+  // Optional V2 R2 hook (requires card on Cloudflare; keep RECEIPT_STORE_DRIVER="d1" for 100% Zero-Card V1):
+  // "r2_buckets": [{ "binding": "RECEIPTS_R2", "bucket_name": "wireseal-receipts" }],
+  "env": {
+    "staging": {
+      "limits": { "cpu_ms": 500 },
+      "name": "wireseal-gateway-staging",
+      "observability": {
+        "enabled": true,
+        "traces": {
+          "enabled": true,
+          "head_sampling_rate": 0.1
+        }
+      },
+      "vars": {
+        "ENVIRONMENT": "staging",
+        "RECEIPT_STORE_DRIVER": "d1",
+        "WIRESEAL_ORIGIN": "staging.wireseal.dev/transparency/v1",
+        "WIRESEAL_ED25519_KEY_ID": "wireseal-staging-v2",
+        "GLOBAL_DAILY_REQUEST_BUDGET": "50000",
+        "GLOBAL_DAILY_TOKEN_BUDGET": "50000000"
+      },
+      "d1_databases": [
+        {
+          "binding": "RECEIPTS_D1",
+          "database_name": "wireseal-receipts-staging",
+          "database_id": "00000000-0000-0000-0000-000000000002"
+        }
+      ],
+      "kv_namespaces": [
+        {
+          "binding": "GATEWAY_KV",
+          "id": "00000000000000000000000000000002"
+        }
+      ],
+      "durable_objects": {
+        "bindings": [
+          {
+            "name": "QUOTA_DO",
+            "class_name": "QuotaCoordinatorDO"
+          }
+        ]
+      },
+      "hyperdrive": [
+        {
+          "binding": "NEON_HD",
+          "id": "00000000000000000000000000000002"
+        }
+      ],
+      "analytics_engine_datasets": [
+        {
+          "binding": "USAGE_AE",
+          "dataset": "wireseal_usage_staging"
+        }
+      ],
+      "services": [
+        {
+          "binding": "VERIFIER",
+          "service": "wireseal-verifier-staging"
+        }
+      ]
+      // Operator AI binding intentionally omitted per Zero-Operator-AI-Spend policy:
+      // public users never consume operator AI quotas (use 1-click OpenRouter PKCE or BYOK).
+    },
+    "production": {
+      "name": "wireseal-gateway-production",
+      "limits": {
+        "cpu_ms": 500
+      },
+      "observability": {
+        "enabled": true,
+        "traces": {
+          "enabled": true,
+          "head_sampling_rate": 0.1
+        }
+      },
+      "vars": {
+        "ENVIRONMENT": "production",
+        "RECEIPT_STORE_DRIVER": "d1",
+        "WIRESEAL_ORIGIN": "wireseal.dev/transparency/v1",
+        "WIRESEAL_ED25519_KEY_ID": "wireseal-prod-v1",
+        "GLOBAL_DAILY_REQUEST_BUDGET": "100000",
+        "GLOBAL_DAILY_TOKEN_BUDGET": "100000000"
+      },
+      "d1_databases": [
+        {
+          "binding": "RECEIPTS_D1",
+          "database_name": "wireseal-receipts-production",
+          "database_id": "00000000-0000-0000-0000-000000000003"
+        }
+      ],
+      "kv_namespaces": [
+        {
+          "binding": "GATEWAY_KV",
+          "id": "00000000000000000000000000000003"
+        }
+      ],
+      "durable_objects": {
+        "bindings": [
+          {
+            "name": "QUOTA_DO",
+            "class_name": "QuotaCoordinatorDO"
+          }
+        ]
+      },
+      "hyperdrive": [
+        {
+          "binding": "NEON_HD",
+          "id": "00000000000000000000000000000003"
+        }
+      ],
+      "analytics_engine_datasets": [
+        {
+          "binding": "USAGE_AE",
+          "dataset": "wireseal_usage_production"
+        }
+      ],
+      "services": [
+        {
+          "binding": "VERIFIER",
+          "service": "wireseal-verifier-production"
+        }
+      ]
+      // Operator AI binding intentionally omitted per Zero-Operator-AI-Spend policy.
+    }
+  }
+}

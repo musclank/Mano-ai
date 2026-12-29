@@ -1,0 +1,304 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+name: Release & OIDC Trusted Publish
+
+on:
+  push:
+    tags:
+      - 'v*.*.*'
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Existing vX.Y.Z tag (required unless dispatching from that tag)'
+        required: false
+        type: string
+
+concurrency:
+  group: release-${{ inputs.tag || github.ref_name }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  resolve:
+    name: Resolve release tag to a commit
+    runs-on: ubuntu-latest
+    outputs:
+      tag: ${{ steps.resolve.outputs.tag }}
+      sha: ${{ steps.resolve.outputs.sha }}
+    steps:
+      - name: Resolve lightweight or annotated tag
+        id: resolve
+        env:
+          INPUT_TAG: ${{ inputs.tag }}
+        run: |
+          set -euo pipefail
+          tag="${INPUT_TAG:-}"
+          if [[ -z "$tag" && "$GITHUB_REF" == refs/tags/* ]]; then
+            tag="${GITHUB_REF#refs/tags/}"
+          fi
+          if [[ ! "$tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?(\+[0-9A-Za-z.-]+)?$ ]] || ! git check-ref-format "refs/tags/$tag"; then
+            echo "::error::Select an existing vX.Y.Z release tag. Branches cannot be published."
+            exit 1
+          fi
+          ref="refs/tags/$tag"
+          remote="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git"
+          # Prefer the peeled commit of an annotated tag over its tag object.
+          if ! refs=$(git ls-remote --exit-code --tags "$remote" "$ref" "$ref^{}"); then
+            echo "::error::Cannot resolve $ref on the repository."
+            exit 1
+          fi
+          sha=$(awk -v ref="$ref" '$2 == ref {tag=$1} $2 == ref "^{}" {commit=$1} END {print commit ? commit : tag}' <<< "$refs")
+          if [[ ! "$sha" =~ ^[0-9a-f]{40}$ || ( "$GITHUB_REF" == "$ref" && "$sha" != "$GITHUB_SHA" ) ]]; then
+            echo "::error::Release tag is invalid or has moved since this run started."
+            exit 1
+          fi
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+          echo "Releasing $tag at $sha" >> "$GITHUB_STEP_SUMMARY"
+
+  verify:
+    needs: resolve
+    name: Pre-Release Verification
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout resolved release commit
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          ref: ${{ needs.resolve.outputs.sha }}
+          persist-credentials: false
+
+      - name: Verify release checkout
+        env:
+          RELEASE_SHA: ${{ needs.resolve.outputs.sha }}
+        run: test "$(git rev-parse HEAD)" = "$RELEASE_SHA"
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5
+        with:
+          node-version: 22
+
+      - name: Setup Python 3.12
+        uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: '3.12'
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Run OSS boundary check, typecheck, tests & build
+        run: |
+          python3 -m pip install --quiet --require-hashes -r packages/python-sdk/requirements-test.txt
+          pnpm run check:oss
+          pnpm typecheck
+          pnpm test
+          python3 -m unittest discover -s packages/python-sdk/tests -v
+          pnpm build
+          bash .github/scripts/check-packaged-cli.sh
+
+  publish-npm:
+    name: Publish npm Packages (OIDC Trusted Publishing)
+    runs-on: ubuntu-latest
+    needs: [resolve, verify]
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write
+    steps:
+      - name: Checkout resolved release commit
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          ref: ${{ needs.resolve.outputs.sha }}
+          persist-credentials: false
+
+      - name: Verify release checkout
+        env:
+          RELEASE_SHA: ${{ needs.resolve.outputs.sha }}
+        run: test "$(git rev-parse HEAD)" = "$RELEASE_SHA"
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4
+
+      - name: Setup Node.js 22 with npm registry
+        uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5
+        with:
+          node-version: 22
+          registry-url: 'https://registry.npmjs.org'
+
+      - name: Install and build publishable workspace packages
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm build
+
+      - name: Publish packages with npm OIDC provenance
+        run: |
+          set -euo pipefail
+          for pkg_dir in \
+            packages/shared \
+            packages/sdk \
+            packages/ai-sdk-provider \
+            packages/verify-cli \
+            packages/cli
+          do
+            if [ ! -f "${pkg_dir}/package.json" ]; then
+              echo "Skipping optional package directory: ${pkg_dir}"
+              continue
+            fi
+
+            PKG_NAME=$(node -p "JSON.parse(require('fs').readFileSync('${pkg_dir}/package.json','utf8')).name")
+            PKG_VER=$(node -p "JSON.parse(require('fs').readFileSync('${pkg_dir}/package.json','utf8')).version")
+            PKG_PRIVATE=$(node -p "Boolean(JSON.parse(require('fs').readFileSync('${pkg_dir}/package.json','utf8')).private)")
+
+            if [ "${PKG_PRIVATE}" = "true" ]; then
+              echo "Skipping private package: ${PKG_NAME}"
+              continue
+            fi
+
+            if npm view "${PKG_NAME}@${PKG_VER}" version >/dev/null 2>&1; then
+              echo "Already published: ${PKG_NAME}@${PKG_VER} — skipping."
+              continue
+            fi
+
+            echo "Publishing ${PKG_NAME}@${PKG_VER} from ${pkg_dir}..."
+            (cd "${pkg_dir}" && pnpm publish --provenance --access public --no-git-checks)
+          done
+
+  publish-pypi:
+    name: Publish Python SDK to PyPI (OIDC Trusted Publisher)
+    runs-on: ubuntu-latest
+    needs: [resolve, verify]
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - name: Checkout resolved release commit
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          ref: ${{ needs.resolve.outputs.sha }}
+          persist-credentials: false
+
+      - name: Verify release checkout
+        env:
+          RELEASE_SHA: ${{ needs.resolve.outputs.sha }}
+        run: test "$(git rev-parse HEAD)" = "$RELEASE_SHA"
+
+      - name: Setup Python 3.12
+        uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: '3.12'
+
+      - name: Check whether wireseal version is already published on PyPI
+        id: pypi_check
+        run: |
+          PY_VER=$(python3 -c 'import tomllib; print(tomllib.load(open("packages/python-sdk/pyproject.toml","rb"))["project"]["version"])')
+          echo "version=${PY_VER}" >> "${GITHUB_OUTPUT}"
+          if curl -fsS "https://pypi.org/pypi/wireseal/${PY_VER}/json" >/dev/null 2>&1; then
+            echo "Already published on PyPI: wireseal==${PY_VER} — skipping OIDC upload."
+            echo "exists=true" >> "${GITHUB_OUTPUT}"
+          else
+            echo "exists=false" >> "${GITHUB_OUTPUT}"
+          fi
+
+      - name: Build Python sdist and wheel
+        if: steps.pypi_check.outputs.exists != 'true'
+        run: |
+          python3 -m pip install --quiet --require-hashes -r packages/python-sdk/requirements-build.txt
+          python3 -m build packages/python-sdk --outdir dist-pypi
+
+      - name: Publish wireseal to PyPI via Trusted Publisher
+        if: steps.pypi_check.outputs.exists != 'true'
+        uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086 # release/v1
+        with:
+          packages-dir: dist-pypi/
+          skip-existing: true
+
+  github-release:
+    name: Create GitHub Release from CHANGELOG.md
+    runs-on: ubuntu-latest
+    needs:
+      - resolve
+      - publish-npm
+      - publish-pypi
+    outputs:
+      published: ${{ steps.release.outputs.published }}
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout resolved release commit
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          ref: ${{ needs.resolve.outputs.sha }}
+          persist-credentials: false
+
+      - name: Verify release checkout
+        env:
+          RELEASE_SHA: ${{ needs.resolve.outputs.sha }}
+        run: test "$(git rev-parse HEAD)" = "$RELEASE_SHA"
+
+      - name: Extract changelog notes and publish GitHub Release
+        id: release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ needs.resolve.outputs.tag }}
+          RELEASE_SHA: ${{ needs.resolve.outputs.sha }}
+        run: |
+          set -euo pipefail
+          git fetch --no-tags --depth=1 origin "refs/tags/$TAG"
+          if [[ "$(git rev-parse 'FETCH_HEAD^{commit}')" != "$RELEASE_SHA" ]]; then
+            echo "::error::Release tag changed after verification."
+            exit 1
+          fi
+
+          node <<'EOF'
+          const fs = require("node:fs");
+          const tag = process.env.TAG || "";
+          const changelog = fs.existsSync("CHANGELOG.md") ? fs.readFileSync("CHANGELOG.md", "utf8") : "";
+          const lines = changelog.split(/\r?\n/);
+          const headerPrefix = `## [${tag}]`;
+          const startIdx = lines.findIndex((line) => line.startsWith(headerPrefix));
+          let body = "";
+          if (startIdx >= 0) {
+            const collected = [];
+            for (let i = startIdx + 1; i < lines.length; i++) {
+              if (lines[i].startsWith("## [")) break;
+              collected.push(lines[i]);
+            }
+            body = collected.join("\n").trim();
+          }
+          const notes = body
+            ? `## ${tag}\n\n${body}\n`
+            : `Release ${tag} published with npm OIDC provenance and PyPI Trusted Publishing.\n`;
+          fs.writeFileSync("/tmp/release-notes.md", notes, "utf8");
+          EOF
+
+          if gh release view "${TAG}" --repo "${{ github.repository }}" >/dev/null 2>&1; then
+            gh release edit "${TAG}" --repo "${{ github.repository }}" --notes-file /tmp/release-notes.md
+          else
+            gh release create "${TAG}" --verify-tag --repo "${{ github.repository }}" --title "Wireseal ${TAG}" --notes-file /tmp/release-notes.md
+          fi
+          echo "published=true" >> "$GITHUB_OUTPUT"
+
+  # Releases created with GITHUB_TOKEN don't trigger release.published workflows.
+  docker:
+    needs: [resolve, github-release]
+    if: needs.github-release.outputs.published == 'true'
+    permissions:
+      contents: read
+      packages: write
+    uses: ./.github/workflows/docker.yml
+    with:
+      release_tag: ${{ needs.resolve.outputs.tag }}
+      release_sha: ${{ needs.resolve.outputs.sha }}
+    secrets:
+      DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
+      DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
+
+  homebrew-tap:
+    needs: github-release
+    if: needs.github-release.outputs.published == 'true'
+    uses: ./.github/workflows/homebrew-tap.yml
+    secrets:
+      HOMEBREW_TAP_TOKEN: ${{ secrets.HOMEBREW_TAP_TOKEN }}

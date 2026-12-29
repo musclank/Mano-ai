@@ -1,0 +1,60 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "dev.wireseal/gateway",
+  "title": "Wireseal Verified Free AI Gateway",
+  "description": "Access verified zero-card free AI models via OpenAI, Anthropic & MCP with Ed25519 receipts.",
+  "version": "5.4.0",
+  "websiteUrl": "https://wireseal.dev",
+  "icons": [
+    {
+      "src": "https://wireseal.dev/icon.svg",
+      "mimeType": "image/svg+xml",
+      "sizes": ["any"]
+    },
+    {
+      "src": "https://wireseal.dev/icon-192.png",
+      "mimeType": "image/png",
+      "sizes": ["192x192"]
+    }
+  ],
+  "repository": {
+    "url": "https://github.com/arshiaxbt/wireseal",
+    "source": "github"
+  },
+  "remotes": [
+    {
+      "type": "streamable-http",
+      "url": "https://api.wireseal.dev/mcp"
+    }
+  ],
+  "packages": [
+    {
+      "registryType": "npm",
+      "identifier": "wireseal-verify",
+      "version": "4.6.0",
+      "transport": {
+        "type": "stdio"
+      },
+      "packageArguments": [
+        {
+          "type": "positional",
+          "value": "mcp"
+        }
+      ],
+      "environmentVariables": [
+        {
+          "name": "WIRESEAL_API_KEY",
+          "description": "Wireseal API key (wsl_live_...) for inference and pool health tools",
+          "isRequired": false,
+          "isSecret": true
+        },
+        {
+          "name": "WIRESEAL_API_URL",
+          "description": "Optional Gateway base URL override (default: https://api.wireseal.dev)",
+          "isRequired": false,
+          "isSecret": false
+        }
+      ]
+    }
+  ]
+}

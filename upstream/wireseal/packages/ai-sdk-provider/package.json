@@ -1,0 +1,79 @@
+{
+  "name": "@wireseal/ai-sdk-provider",
+  "version": "2.0.1",
+  "private": false,
+  "description": "Zero-dependency native Vercel AI SDK v6 (ProviderV3 / LanguageModelV3 / EmbeddingModelV3 / ImageModelV3) provider for Wireseal AI Gateway with concurrency-safe Ed25519 receipt metadata",
+  "license": "Apache-2.0",
+  "homepage": "https://wireseal.dev",
+  "bugs": "https://github.com/arshiaxbt/wireseal/issues",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/arshiaxbt/wireseal.git",
+    "directory": "packages/ai-sdk-provider"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "keywords": [
+    "wireseal",
+    "ai-sdk",
+    "ai-sdk-v6",
+    "vercel-ai-sdk",
+    "provider-v3",
+    "language-model-v3",
+    "embedding-model-v3",
+    "image-model-v3",
+    "ai-gateway",
+    "free-llm",
+    "free-ai-api",
+    "openrouter-alternative",
+    "llm-router",
+    "ed25519",
+    "zdr",
+    "never-stop"
+  ],
+  "type": "module",
+  "sideEffects": false,
+  "main": "./dist/cjs/index.js",
+  "module": "./dist/esm/index.js",
+  "types": "./dist/esm/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/esm/index.d.ts",
+      "import": "./dist/esm/index.js",
+      "require": "./dist/cjs/index.js"
+    }
+  },
+  "files": [
+    "dist",
+    "LICENSE",
+    "NOTICE",
+    "README.md"
+  ],
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json && tsc -p tsconfig.cjs.json && node -e \"const fs=require('node:fs');fs.mkdirSync('dist/cjs',{recursive:true});fs.writeFileSync('dist/cjs/package.json',JSON.stringify({type:'commonjs'},null,2)+'\\n');\"",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run",
+    "lint": "tsc -p tsconfig.json --noEmit"
+  },
+  "dependencies": {},
+  "peerDependencies": {
+    "@ai-sdk/provider": "^3.0.0",
+    "ai": "^6.0.0"
+  },
+  "peerDependenciesMeta": {
+    "@ai-sdk/provider": {
+      "optional": true
+    },
+    "ai": {
+      "optional": true
+    }
+  },
+  "devDependencies": {
+    "typescript": "^5.8.0",
+    "vitest": "^4.1.12"
+  }
+}

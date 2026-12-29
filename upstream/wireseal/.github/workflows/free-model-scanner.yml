@@ -1,0 +1,88 @@
+name: Daily Free Model Scanner
+
+on:
+  schedule:
+    - cron: '0 6 * * *'
+  workflow_dispatch:
+    inputs:
+      synthetic_paid_flip:
+        description: 'Run optional 1-token synthetic 402/paid-flip checks when BYOK keys are configured'
+        required: false
+        default: 'false'
+        type: choice
+        options:
+          - 'false'
+          - 'true'
+
+permissions: read-all
+
+concurrency:
+  group: free-model-scanner
+  cancel-in-progress: true
+
+jobs:
+  scan:
+    name: Scan All Zero-Card Provider Catalogs (Internal)
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Build @wireseal/shared catalog
+        run: pnpm --filter @wireseal/shared build
+
+      - name: Run internal free-model catalog diff across all providers
+        env:
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+          NVIDIA_API_KEY: ${{ secrets.NVIDIA_API_KEY }}
+          GOOGLE_AI_STUDIO_API_KEY: ${{ secrets.GOOGLE_AI_STUDIO_API_KEY }}
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+          BYOK_GROQ_API_KEY: ${{ secrets.BYOK_GROQ_API_KEY }}
+          BYOK_OPENROUTER_API_KEY: ${{ secrets.BYOK_OPENROUTER_API_KEY }}
+          BYOK_GOOGLE_AI_STUDIO_API_KEY: ${{ secrets.BYOK_GOOGLE_AI_STUDIO_API_KEY }}
+          WIRESEAL_SCAN_SYNTHETIC_PROBE: ${{ inputs.synthetic_paid_flip == 'true' && '1' || '0' }}
+        run: |
+          node scripts/scan-free-models.mjs --json-out /tmp/scan.json --md-out /tmp/scan.md
+
+      - name: Publish daily scan summary and create/update tracking issue ONLY for actionable alerts
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          if [ -f /tmp/scan.md ]; then
+            cat /tmp/scan.md >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+          HAS_ALERT=$(node -e 'const d=JSON.parse(require("fs").readFileSync("/tmp/scan.json","utf8")); const alerts=(d.totals.paidFlips||0)+(d.totals.retired||0)+(Array.isArray(d.zdrMismatches)?d.zdrMismatches.length:0)+(Array.isArray(d.schemaIssues)?d.schemaIssues.length:0); console.log(alerts > 0 ? "true" : "false");')
+          TITLE="[Model Scanner] Free Catalog Diff"
+          EXISTING=$(gh issue list --repo "${{ github.repository }}" --state open --search "\"${TITLE}\" in:title" --json number --jq '.[0].number // empty')
+
+          if [ "${HAS_ALERT}" != "true" ]; then
+            echo "Zero actionable alerts (paidFlips/retired/ZDR/schema=0) — candidate list written to workflow summary only."
+            if [ -n "${EXISTING}" ]; then
+              gh issue close "${EXISTING}" --repo "${{ github.repository }}" --comment "Auto-closed: zero actionable catalog alerts (paid-flips, retired routes, ZDR mismatches, or schema issues)."
+            fi
+            exit 0
+          fi
+
+          if [ -n "${EXISTING}" ]; then
+            gh issue edit "${EXISTING}" --repo "${{ github.repository }}" --body-file /tmp/scan.md
+            echo "Updated internal alert tracking issue #${EXISTING}"
+          else
+            gh issue create --repo "${{ github.repository }}" --title "${TITLE}" --body-file /tmp/scan.md
+            echo "Created new internal alert tracking issue"
+          fi

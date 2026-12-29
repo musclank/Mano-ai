@@ -1,0 +1,126 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "wireseal-web",
+  "main": ".open-next/worker.js",
+  "compatibility_date": "2026-01-15",
+  "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public", "no_handle_cross_request_promise_resolution"],
+  "limits": {
+    "cpu_ms": 1000
+  },
+  "assets": {
+    "directory": ".open-next/assets",
+    "binding": "ASSETS"
+  },
+  "observability": {
+    "enabled": true,
+    "redact_query_string": true,
+    "traces": {
+      "enabled": true,
+      "head_sampling_rate": 0.1
+    }
+  },
+  "vars": {
+    "BETTER_AUTH_URL": "https://wireseal.dev",
+    "NEXT_PUBLIC_SITE_NAME": "Wireseal",
+    "NEXT_PUBLIC_GITHUB_URL": "https://github.com/arshiaxbt/wireseal",
+    "RECEIPT_STORE_DRIVER": "d1"
+  },
+  "env": {
+    "staging": {
+      "name": "wireseal-web-staging",
+      "observability": {
+        "enabled": true,
+        "redact_query_string": true,
+        "traces": {
+          "enabled": true,
+          "head_sampling_rate": 0.1
+        }
+      },
+      "vars": {
+        "ENVIRONMENT": "staging",
+        "BETTER_AUTH_URL": "https://wireseal-web-staging.example.workers.dev",
+        "NEXT_PUBLIC_SITE_NAME": "Wireseal",
+        "NEXT_PUBLIC_APP_URL": "https://wireseal-web-staging.example.workers.dev",
+        "NEXT_PUBLIC_API_BASE_URL": "https://wireseal-gateway-staging.example.workers.dev",
+        "NEXT_PUBLIC_GITHUB_URL": "https://github.com/arshiaxbt/wireseal",
+        "NEXT_PUBLIC_TURNSTILE_SITE_KEY": "REPLACE_WITH_TURNSTILE_SITE_KEY",
+        "RECEIPT_STORE_DRIVER": "d1"
+      },
+      "kv_namespaces": [
+        {
+          "binding": "GATEWAY_KV",
+          "id": "REPLACE_WITH_STAGING_KV_ID"
+        }
+      ],
+      "d1_databases": [
+        {
+          "binding": "RECEIPTS_D1",
+          "database_name": "wireseal-receipts-staging",
+          "database_id": "REPLACE_WITH_STAGING_D1_ID"
+        }
+      ],
+      "hyperdrive": [
+        {
+          "binding": "NEON_HD",
+          "id": "REPLACE_WITH_STAGING_HYPERDRIVE_ID"
+        }
+      ],
+      "services": [
+        {
+          "binding": "VERIFIER",
+          "service": "wireseal-verifier-staging"
+        },
+        {
+          "binding": "GATEWAY",
+          "service": "wireseal-gateway-staging"
+        }
+      ]
+    },
+    "production": {
+      "name": "wireseal-web",
+      "limits": {
+        "cpu_ms": 1000
+      },
+      "observability": {
+        "enabled": true,
+        "redact_query_string": true,
+        "traces": {
+          "enabled": true,
+          "head_sampling_rate": 0.1
+        }
+      },
+      "vars": {
+        "ENVIRONMENT": "production",
+        "BETTER_AUTH_URL": "https://wireseal.dev",
+        "NEXT_PUBLIC_SITE_NAME": "Wireseal",
+        "NEXT_PUBLIC_APP_URL": "https://wireseal.dev",
+        "NEXT_PUBLIC_API_BASE_URL": "https://api.wireseal.dev",
+        "NEXT_PUBLIC_GITHUB_URL": "https://github.com/arshiaxbt/wireseal",
+        "RECEIPT_STORE_DRIVER": "d1"
+      },
+      "kv_namespaces": [
+        {
+          "binding": "GATEWAY_KV",
+          "id": "REPLACE_WITH_PROD_KV_ID"
+        }
+      ],
+      "d1_databases": [
+        {
+          "binding": "RECEIPTS_D1",
+          "database_name": "wireseal-receipts-prod",
+          "database_id": "REPLACE_WITH_PROD_D1_ID"
+        }
+      ],
+      "services": [
+        {
+          "binding": "VERIFIER",
+          "service": "wireseal-verifier-production"
+        },
+        {
+          "binding": "GATEWAY",
+          "service": "wireseal-gateway-production"
+        }
+      ]
+    }
+  }
+}

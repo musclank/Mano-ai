@@ -1,0 +1,773 @@
+@import 'tailwindcss';
+
+:root {
+  --mobile-nav-height: calc(58px + env(safe-area-inset-bottom, 0px));
+  --sidebar-width: 64px;
+  --inset-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+}
+:root[data-sidebar='expanded'] {
+  --sidebar-width: 228px;
+}
+.silk-contrast {
+  background: linear-gradient(
+    to right,
+    color-mix(in srgb, var(--bg-canvas) 52%, transparent),
+    transparent 80%
+  );
+}
+[dir='rtl'] .silk-contrast {
+  transform: scaleX(-1);
+}
+
+:root,
+[data-theme="dark"] {
+  color-scheme: dark;
+
+  /* 3C Inline Ledger — Pure Obsidian Architectural Neutrals (Zero Muddy Gray) */
+  --bg-canvas: #050608;
+  --bg-rail: #050608;
+  --bg-surface: rgba(255, 255, 255, 0.022);
+  --bg-surface-solid: #08090c;
+  --bg-surface-hover: rgba(255, 255, 255, 0.032);
+  --bg-inset: #020304;
+  --bg-tooltip: #08090c;
+  --border-hairline: rgba(255, 255, 255, 0.075);
+  --border-strong: rgba(255, 255, 255, 0.16);
+  --text-primary: #f5f5f7;
+  --text-secondary: #a1a4ae;
+  --text-muted: #8b90a0;
+  --cta-primary: #ffffff;
+  --cta-primary-ink: #050608;
+  --spot-color: rgba(255, 255, 255, 0.045);
+
+  /* Syntax tokens (restrained monochrome + surgical emerald, WCAG AA verified) */
+  --tok-comment: #878c9c;
+  --tok-string: #34d399;
+  --tok-keyword: #f5f5f7;
+  --tok-key: #c7cbd6;
+  --tok-flag: #94a3b8;
+  --tok-url: #6ee7b7;
+
+  /* ONE Surgical Accent: Emerald exclusively for authentic verification states */
+  --status-verified: #10b981;
+  --status-verified-bg: rgba(16, 185, 129, 0.11);
+  --status-verified-border: rgba(16, 185, 129, 0.28);
+  --status-degraded: #eab308;
+  --status-degraded-bg: rgba(234, 179, 8, 0.11);
+  --status-degraded-border: rgba(234, 179, 8, 0.28);
+  --status-failed: #f87171;
+  --status-failed-bg: rgba(239, 68, 68, 0.12);
+  --status-failed-border: rgba(239, 68, 68, 0.30);
+
+  /* Motion Craft Curves (Emil Kowalski / 3C Precision) */
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+  --ease-spring: cubic-bezier(0.22, 1.18, 0.36, 1);
+  --ease-instrument: cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+[data-theme="light"] {
+  color-scheme: light;
+
+  --bg-canvas: #ffffff;
+  --bg-rail: #ffffff;
+  --bg-surface: rgba(9, 9, 11, 0.024);
+  --bg-surface-solid: #ffffff;
+  --bg-surface-hover: rgba(9, 9, 11, 0.045);
+  --bg-inset: #f4f6fa;
+  --bg-tooltip: #ffffff;
+  --border-hairline: rgba(9, 9, 11, 0.125);
+  --border-strong: rgba(9, 9, 11, 0.24);
+  --text-primary: #09090b;
+  --text-secondary: #43464f;
+  --text-muted: #525663;
+  --cta-primary: #09090b;
+  --cta-primary-ink: #ffffff;
+  --spot-color: rgba(9, 9, 11, 0.032);
+
+  --tok-comment: #565a68;
+  --tok-string: #065f46;
+  --tok-keyword: #09090b;
+  --tok-key: #3f424c;
+  --tok-flag: #475569;
+  --tok-url: #065f46;
+
+  --status-verified: #065f46;
+  --status-verified-bg: rgba(16, 185, 129, 0.09);
+  --status-verified-border: rgba(16, 185, 129, 0.26);
+  --status-degraded: #92400e;
+  --status-degraded-bg: rgba(217, 119, 6, 0.10);
+  --status-degraded-border: rgba(217, 119, 6, 0.28);
+  --status-failed: #991b1b;
+  --status-failed-bg: rgba(220, 38, 38, 0.10);
+  --status-failed-border: rgba(220, 38, 38, 0.28);
+}
+
+@theme inline {
+  --color-background: var(--bg-canvas);
+  --color-foreground: var(--text-primary);
+  --color-rail: var(--bg-rail);
+  --color-surface: var(--bg-surface);
+  --color-surface-solid: var(--bg-surface-solid);
+  --color-surface-hover: var(--bg-surface-hover);
+  --color-inset: var(--bg-inset);
+  --color-tooltip: var(--bg-tooltip);
+  --color-border: var(--border-hairline);
+  --color-border-strong: var(--border-strong);
+  --color-primary: var(--cta-primary);
+  --color-primary-foreground: var(--cta-primary-ink);
+  --color-secondary: var(--bg-surface);
+  --color-secondary-foreground: var(--text-secondary);
+  --color-muted: var(--bg-surface);
+  --color-muted-foreground: var(--text-muted);
+  --color-verified: var(--status-verified);
+  --color-verified-bg: var(--status-verified-bg);
+  --color-verified-border: var(--status-verified-border);
+  --color-degraded: var(--status-degraded);
+  --color-degraded-bg: var(--status-degraded-bg);
+  --color-degraded-border: var(--status-degraded-border);
+  --color-failed: var(--status-failed);
+  --color-failed-bg: var(--status-failed-bg);
+  --color-failed-border: var(--status-failed-border);
+
+  --font-sans: var(--font-geist), ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+@layer base {
+  * {
+    border-color: var(--border-hairline);
+  }
+
+  html {
+    background-color: var(--bg-canvas);
+    color: var(--text-primary);
+    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+  }
+
+  body {
+    background-color: var(--bg-canvas);
+    color: var(--text-primary);
+    min-height: 100dvh;
+    overflow-x: clip;
+  }
+
+  :focus-visible {
+    outline: 1.5px solid var(--text-primary);
+    outline-offset: 2px;
+  }
+
+  .seal-hub-focus:focus-visible {
+    outline: none;
+  }
+
+  .seal-hub-focus:focus-visible .seal-hub-focus-ring {
+    opacity: 1;
+  }
+
+  code,
+  pre,
+  kbd,
+  samp {
+    font-family: var(--font-mono);
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Persian (FA) & Arabic (AR): Unlayered so Vazirmatn overrides Tailwind's .font-sans utility,
+   while <html lang="fa|ar" dir="rtl"> provides native RTL flow and [dir="ltr"] isolates code/IDs. */
+html[lang="fa"],
+html[lang="ar"] {
+  --font-mono: var(--font-geist-mono), var(--font-vazirmatn), ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+html[lang="fa"] body,
+html[lang="ar"] body {
+  font-family: var(--font-vazirmatn), var(--font-geist), ui-sans-serif, system-ui, sans-serif;
+}
+
+/* Chromium tears Persian/Arabic cursive shaping whenever letter-spacing > 0 is applied */
+html[lang="fa"] :not([dir="ltr"]),
+html[lang="ar"] :not([dir="ltr"]) {
+  letter-spacing: 0 !important;
+}
+
+/* Keep Persian/Arabic badges, buttons, and table headers cursive-joined even when .font-mono is applied,
+   while explicit body [dir="ltr"] code snippets, model slugs, and numeric metrics stay monospace. */
+html[lang="fa"] body .font-mono:not([dir="ltr"]):not(body [dir="ltr"] *),
+html[lang="ar"] body .font-mono:not([dir="ltr"]):not(body [dir="ltr"] *) {
+  font-family: var(--font-vazirmatn), var(--font-sans);
+}
+
+html[lang="fa"] :is(h1, h2, h3, h4, p, label, li, button, a, span, summary, input, textarea, th, td),
+html[lang="ar"] :is(h1, h2, h3, h4, p, label, li, button, a, span, summary, input, textarea, th, td) {
+  unicode-bidi: plaintext;
+}
+
+html[lang="fa"] :is(input, textarea)[dir="ltr"],
+html[lang="ar"] :is(input, textarea)[dir="ltr"] {
+  text-align: left;
+}
+
+html[lang="fa"] [dir="ltr"],
+html[lang="ar"] [dir="ltr"] {
+  direction: ltr;
+  unicode-bidi: isolate;
+}
+
+/* Keep text-end relative to the column even when the only text is an LTR number. */
+html[dir="rtl"] .precision-row-header .text-end {
+  unicode-bidi: isolate;
+}
+
+/* Tactile Press Feedback — explicit properties only (never transition: all) */
+.instrument-press {
+  transition:
+    transform 150ms var(--ease-out),
+    background-color 150ms ease,
+    border-color 150ms ease,
+    color 150ms ease,
+    opacity 150ms ease;
+}
+
+.instrument-press:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+/* Optical SVG Routing Packets & Living Emerald Seal Dot */
+@keyframes packetFlow {
+  from {
+    stroke-dashoffset: 180;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+.packet-fast {
+  stroke-dasharray: 22 158;
+  animation: packetFlow 1.7s linear infinite;
+}
+
+.packet-surge {
+  stroke-dasharray: 44 136;
+  animation: packetFlow 0.7s linear infinite;
+}
+
+@keyframes sealBreathe {
+  0%,
+  100% {
+    opacity: 0.92;
+  }
+  50% {
+    opacity: 0.34;
+  }
+}
+
+.seal-breathe {
+  animation: sealBreathe 3.4s var(--ease-out) infinite;
+}
+
+@keyframes diamondVerifiedFlash {
+  0% {
+    opacity: 0.45;
+    transform: scale(0.92) rotate(45deg);
+    filter: brightness(1);
+  }
+  35% {
+    opacity: 1;
+    transform: scale(1.16) rotate(45deg);
+    filter: brightness(1.35);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) rotate(45deg);
+    filter: brightness(1);
+  }
+}
+
+.diamond-verified-flash {
+  animation: diamondVerifiedFlash 560ms var(--ease-out) 1 both;
+}
+
+/* Crisp Entrances — never scale(0), always GPU-composited */
+@keyframes modalEnter {
+  from {
+    opacity: 0;
+    transform: scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.modal-enter {
+  animation: modalEnter 200ms var(--ease-out) both;
+}
+
+@keyframes panelEnter {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.panel-enter {
+  animation: panelEnter 200ms var(--ease-out) both;
+}
+
+/* Magnetic Cursor Row Spotlight & Precision Micro-Lift (pointer-fine hover-gated) */
+.spot-row {
+  position: relative;
+  overflow: hidden;
+  transition:
+    transform 160ms var(--ease-out),
+    background-color 150ms ease,
+    border-color 150ms ease,
+    color 150ms ease,
+    opacity 150ms ease;
+}
+
+.spot-row::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(
+    300px circle at var(--rx, 50%) var(--ry, 50%),
+    var(--spot-color),
+    transparent 68%
+  );
+  opacity: 0;
+  transition: opacity 160ms ease;
+}
+
+.hover-lift {
+  transition:
+    transform 160ms var(--ease-out),
+    background-color 150ms ease,
+    border-color 150ms ease,
+    color 150ms ease;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .spot-row:hover::after {
+    opacity: 1;
+  }
+
+  .spot-row:not([data-selected="true"]):not([aria-selected="true"]):hover {
+    transform: translateY(-1px);
+  }
+
+  .hover-lift:hover {
+    transform: translateY(-1.5px);
+  }
+
+  .hover-lift.instrument-press:active:not(:disabled) {
+    transform: scale(0.97);
+  }
+}
+
+/* Slim Rail Instant-Feel Floating Tooltip (140ms ease-out, hover-gated) */
+.rail-tip {
+  opacity: 0;
+  transform: translateX(-4px) scale(0.96);
+  pointer-events: none;
+  transition:
+    opacity 140ms var(--ease-out),
+    transform 140ms var(--ease-out);
+}
+
+html[dir="rtl"] .rail-tip {
+  transform: translateX(4px) scale(0.96);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .rail-item:hover .rail-tip,
+  .rail-item:focus-within .rail-tip {
+    opacity: 1;
+    transform: translateX(0) scale(1);
+  }
+}
+
+/* Radial Trust Ring, Score Bars, Spring Rail Marker, Measured Sliding Pill */
+.ring-progress {
+  transition: stroke-dashoffset 480ms var(--ease-out);
+}
+
+.bar-fill-scale {
+  transform-origin: left center;
+  transition: transform 380ms var(--ease-out);
+}
+
+html[dir="rtl"] .bar-fill-scale {
+  transform-origin: right center;
+}
+
+.rail-marker-spring {
+  transition: transform 280ms var(--ease-spring);
+}
+
+.slide-pill {
+  transition:
+    transform 270ms var(--ease-spring),
+    width 270ms var(--ease-spring);
+}
+
+/* Syntax Highlighting Tokens */
+.tok-comment {
+  color: var(--tok-comment);
+}
+.tok-string {
+  color: var(--tok-string);
+}
+.tok-keyword {
+  color: var(--tok-keyword);
+  font-weight: 600;
+}
+.tok-key {
+  color: var(--tok-key);
+}
+.tok-flag {
+  color: var(--tok-flag);
+}
+.tok-url {
+  color: var(--tok-url);
+}
+
+/* One-shot optical emerald verification sweep on live check */
+@keyframes verifySweep {
+  0% {
+    transform: translateX(-110%);
+    opacity: 0;
+  }
+  25% {
+    opacity: 0.9;
+  }
+  75% {
+    opacity: 0.9;
+  }
+  100% {
+    transform: translateX(240%);
+    opacity: 0;
+  }
+}
+
+.verify-sweep {
+  animation: verifySweep 820ms var(--ease-out) 1 both;
+}
+
+/* Hover-only quiet row action on collapsed precision rows (hidden when expanded -> zero duplicates) */
+.row-hover-action {
+  opacity: 0;
+  transform: translateX(3px);
+  transition:
+    opacity 140ms ease,
+    transform 160ms var(--ease-out);
+}
+
+/* Inline row compare toggle: readable at rest (~0.8), crisp on hover or when pinned */
+.row-compare-action {
+  opacity: 0.8;
+  transition:
+    opacity 140ms ease,
+    color 140ms ease,
+    background-color 140ms ease,
+    border-color 140ms ease,
+    transform 150ms var(--ease-out);
+}
+
+.row-compare-action[data-pinned="true"] {
+  opacity: 1;
+}
+
+.precision-row[data-open='false']:focus-within .row-hover-action {
+  opacity: 1;
+  transform: none;
+}
+@media (hover: none), (pointer: coarse) {
+  .row-hover-action {
+    opacity: 1;
+    transform: none;
+  }
+  .row-compare-action {
+    opacity: 0.8;
+  }
+}
+
+/* Precision Row — Optical Pointer Spotlight + Left Emerald Edge Tick (hover-gated, zero React re-renders) */
+.precision-row-header {
+  position: relative;
+  overflow: hidden;
+}
+
+.precision-row-header::before {
+  content: "";
+  position: absolute;
+  inset-inline-start: 0;
+  top: 22%;
+  bottom: 22%;
+  width: 2px;
+  border-radius: 99px;
+  background: var(--status-verified);
+  opacity: 0;
+  transform: scaleY(0.25);
+  transition:
+    opacity 160ms var(--ease-out),
+    transform 200ms var(--ease-out);
+  pointer-events: none;
+}
+
+.precision-row[data-open="true"] > .precision-row-header::before {
+  opacity: 1;
+  transform: scaleY(1);
+}
+
+/* GPU-composited pointer spotlight (zero full-row gradient repaint per mousemove) */
+.precision-row-header::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 260px;
+  height: 260px;
+  margin-left: -130px;
+  margin-top: -130px;
+  pointer-events: none;
+  border-radius: 9999px;
+  background: radial-gradient(
+    circle at center,
+    rgba(16, 185, 129, 0.07),
+    transparent 68%
+  );
+  transform: translate3d(var(--mx, -200px), var(--my, -200px), 0);
+  opacity: 0;
+  will-change: transform, opacity;
+  transition: opacity 160ms ease;
+}
+
+[data-theme="light"] .precision-row-header::after {
+  background: radial-gradient(
+    circle at center,
+    rgba(5, 150, 105, 0.075),
+    transparent 68%
+  );
+}
+
+/* Narrow 420ms Optical Pearl Sheen CTA Glint (hover-only, zero idle loop) */
+.cta-glint {
+  position: relative;
+  overflow: hidden;
+}
+
+.cta-glint::after {
+  content: "";
+  position: absolute;
+  inset: -40% -20%;
+  background: linear-gradient(
+    108deg,
+    transparent 44%,
+    rgba(255, 255, 255, 0.42) 50%,
+    transparent 56%
+  );
+  transform: translate3d(-125%, 0, 0);
+  pointer-events: none;
+}
+
+[data-theme="dark"] .cta-glint::after {
+  background: linear-gradient(
+    108deg,
+    transparent 44%,
+    rgba(236, 253, 245, 0.45) 50%,
+    transparent 56%
+  );
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .precision-row[data-open="false"]:hover .row-hover-action,
+  .precision-row[data-open="false"]:focus-within .row-hover-action {
+    opacity: 1;
+    transform: translateX(0);
+  }
+
+  .precision-row:hover .row-compare-action,
+  .precision-row:focus-within .row-compare-action {
+    opacity: 1;
+  }
+
+  .precision-row:hover > .precision-row-header::after {
+    opacity: 1;
+  }
+
+  .precision-row[data-open="false"]:hover > .precision-row-header::before {
+    opacity: 0.45;
+    transform: scaleY(0.7);
+  }
+
+  .cta-glint:hover::after {
+    transform: translate3d(125%, 0, 0);
+    transition: transform 420ms var(--ease-out);
+  }
+}
+
+/* SVG Checkmark Stroke Draw for Live Verification Confirmation */
+@keyframes checkStrokeDraw {
+  from {
+    stroke-dashoffset: 24;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+.check-draw {
+  stroke-dasharray: 24;
+  stroke-dashoffset: 24;
+  animation: checkStrokeDraw 320ms var(--ease-out) 60ms forwards;
+}
+
+/* Native View Transitions API — Radial Theme Morph (Magic UI / 2026 craft) */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+::view-transition-new(root) {
+  z-index: 9999;
+}
+
+/* Hide scrollbars cleanly on horizontal tab rails (eliminates phantom 1px scrollbar next to last tab) */
+.no-scrollbar {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+  width: 0;
+  height: 0;
+}
+
+/* Restrained custom scrollbars */
+::-webkit-scrollbar {
+  width: 5px;
+  height: 5px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(148, 163, 184, 0.22);
+  border-radius: 99px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    transition-duration: 0s !important;
+    transition-delay: 0s !important;
+  }
+  .row-hover-action {
+    transform: none !important;
+  }
+  .animate-spin,
+  .animate-pulse,
+  .packet-fast,
+  .packet-surge,
+  .seal-breathe,
+  .diamond-verified-flash,
+  .verify-sweep {
+    animation: none !important;
+  }
+
+  .modal-enter,
+  .panel-enter {
+    animation-name: reducedFade !important;
+    animation-duration: 70ms !important;
+  }
+
+  .slide-pill,
+  .rail-marker-spring,
+  .bar-fill-scale,
+  .ring-progress,
+  .rail-tip {
+    transition-duration: 0.01ms !important;
+  }
+
+  .spot-row:not([data-selected="true"]):not([aria-selected="true"]):hover,
+  .hover-lift:hover,
+  .instrument-press:active:not(:disabled) {
+    transform: none !important;
+  }
+
+  .precision-row-header::before,
+  .precision-row-header::after,
+  .cta-glint::after,
+  .check-draw {
+    animation: none !important;
+    transition: none !important;
+  }
+
+  .check-draw {
+    stroke-dashoffset: 0 !important;
+  }
+
+  .spot-row,
+  .hover-lift,
+  .instrument-press {
+    transition-property: background-color, border-color, color, opacity;
+  }
+}
+
+@keyframes reducedFade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.ws-disclosure > summary::-webkit-details-marker {
+  display: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  @supports (interpolate-size: allow-keywords) and selector(details::details-content) and
+    (transition-behavior: allow-discrete) {
+    .ws-disclosure::details-content {
+      interpolate-size: allow-keywords;
+      overflow: clip;
+      block-size: 0;
+      opacity: 0;
+      transform: translateY(-4px);
+      transition:
+        block-size 160ms var(--ease-out),
+        opacity 160ms var(--ease-out),
+        transform 160ms var(--ease-out),
+        content-visibility 160ms allow-discrete;
+    }
+    .ws-disclosure[open]::details-content {
+      block-size: auto;
+      opacity: 1;
+      transform: translateY(0);
+      transition-duration: 220ms, 180ms, 180ms, 220ms;
+    }
+  }
+}

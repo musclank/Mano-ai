@@ -1,0 +1,69 @@
+{
+  "name": "@wireseal/sdk",
+  "version": "2.4.1",
+  "private": false,
+  "description": "Official zero-dependency TypeScript/JavaScript SDK for Wireseal AI Gateway across all 17 endpoints with offline Ed25519 verification",
+  "license": "Apache-2.0",
+  "homepage": "https://wireseal.dev",
+  "bugs": "https://github.com/arshiaxbt/wireseal/issues",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/arshiaxbt/wireseal.git",
+    "directory": "packages/sdk"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "keywords": [
+    "wireseal",
+    "sdk",
+    "ai-gateway",
+    "llm-router",
+    "free-llm",
+    "free-ai-api",
+    "openrouter-alternative",
+    "openai",
+    "anthropic",
+    "mcp-server",
+    "zdr",
+    "never-stop",
+    "ed25519"
+  ],
+  "type": "module",
+  "sideEffects": false,
+  "main": "./dist/cjs/index.js",
+  "module": "./dist/esm/index.js",
+  "types": "./dist/esm/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/esm/index.d.ts",
+      "import": "./dist/esm/index.js",
+      "require": "./dist/cjs/index.js"
+    },
+    "./ai-sdk": {
+      "types": "./dist/esm/ai-sdk.d.ts",
+      "import": "./dist/esm/ai-sdk.js",
+      "require": "./dist/cjs/ai-sdk.js"
+    }
+  },
+  "files": [
+    "dist",
+    "LICENSE",
+    "NOTICE",
+    "README.md"
+  ],
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json && tsc -p tsconfig.cjs.json && node -e \"const fs=require('node:fs');fs.mkdirSync('dist/cjs',{recursive:true});fs.writeFileSync('dist/cjs/package.json',JSON.stringify({type:'commonjs'},null,2)+'\\n');\"",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run",
+    "lint": "tsc -p tsconfig.json --noEmit"
+  },
+  "dependencies": {},
+  "devDependencies": {
+    "typescript": "^5.8.0",
+    "vitest": "^4.1.12"
+  }
+}

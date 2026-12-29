@@ -1,0 +1,123 @@
+{
+  "name": "@wireseal/shared",
+  "version": "3.10.0",
+  "private": false,
+  "description": "Shared cryptographic receipt, C2SP Merkle transparency log, Trust Score, and model catalog SDK for Wireseal",
+  "license": "Apache-2.0",
+  "homepage": "https://wireseal.dev",
+  "bugs": "https://github.com/arshiaxbt/wireseal/issues",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/arshiaxbt/wireseal.git",
+    "directory": "packages/shared"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "keywords": [
+    "wireseal",
+    "ed25519",
+    "merkle",
+    "c2sp",
+    "tlog-tiles",
+    "receipt",
+    "ai-gateway",
+    "verification"
+  ],
+  "type": "module",
+  "sideEffects": false,
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "files": [
+    "dist",
+    "!dist/**/__tests__",
+    "!dist/**/*.test.*",
+    "LICENSE",
+    "NOTICE"
+  ],
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./discovery": {
+      "types": "./dist/discovery.d.ts",
+      "import": "./dist/discovery.js"
+    },
+    "./models": {
+      "types": "./dist/models.d.ts",
+      "import": "./dist/models.js"
+    },
+    "./media-models": {
+      "types": "./dist/media-models.d.ts",
+      "import": "./dist/media-models.js"
+    },
+    "./provider-quotas": {
+      "types": "./dist/provider-quotas.d.ts",
+      "import": "./dist/provider-quotas.js"
+    },
+    "./header-constants": {
+      "types": "./dist/header-constants.d.ts",
+      "import": "./dist/header-constants.js"
+    },
+    "./headers": {
+      "types": "./dist/headers.d.ts",
+      "import": "./dist/headers.js"
+    },
+    "./ssrf": {
+      "types": "./dist/ssrf.d.ts",
+      "import": "./dist/ssrf.js"
+    },
+    "./trust-score": {
+      "types": "./dist/trust-score.d.ts",
+      "import": "./dist/trust-score.js"
+    },
+    "./fingerprint": {
+      "types": "./dist/fingerprint.d.ts",
+      "import": "./dist/fingerprint.js"
+    },
+    "./crypto/receipt": {
+      "types": "./dist/crypto/receipt.d.ts",
+      "import": "./dist/crypto/receipt.js"
+    },
+    "./crypto/merkle": {
+      "types": "./dist/crypto/merkle.d.ts",
+      "import": "./dist/crypto/merkle.js"
+    },
+    "./crypto/ed25519-verify": {
+      "types": "./dist/crypto/ed25519-verify.d.ts",
+      "import": "./dist/crypto/ed25519-verify.js"
+    },
+    "./crypto/aes-gcm": {
+      "types": "./dist/crypto/aes-gcm.d.ts",
+      "import": "./dist/crypto/aes-gcm.js"
+    },
+    "./storage/receipt-store": {
+      "types": "./dist/storage/receipt-store.d.ts",
+      "import": "./dist/storage/receipt-store.js"
+    },
+    "./telemetry/sentry": {
+      "types": "./dist/telemetry/sentry.d.ts",
+      "import": "./dist/telemetry/sentry.js",
+      "default": "./dist/telemetry/sentry.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run",
+    "lint": "tsc -p tsconfig.json --noEmit"
+  },
+  "dependencies": {
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "^22.15.0",
+    "fast-check": "^5.0.1",
+    "typescript": "^5.8.0",
+    "vitest": "^4.1.12"
+  }
+}

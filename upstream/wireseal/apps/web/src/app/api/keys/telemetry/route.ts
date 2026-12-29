@@ -1,0 +1,364 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+import { headers } from 'next/headers';
+import { NextResponse } from 'next/server';
+import type { ProviderRateLimitSnapshot } from '@wireseal/shared/provider-quotas';
+import { readRuntimeEnvVar, resolveCredentialActor } from '@/lib/credentials-store';
+import { getGatewayServiceBinding } from '@/lib/runtime-env';
+import { resolvePublicPortalUrls } from '@/lib/ard-catalog';
+import { getPublicApiBaseUrl } from '@/lib/utils';
+
+export interface DailyUsagePoint {
+  readonly day: string;
+  readonly requests: number;
+  readonly promptTokens: number;
+  readonly completionTokens: number;
+  readonly cachedTokens: number;
+  readonly cacheHits: number;
+  readonly errors: number;
+  readonly failovers: number;
+  readonly avgLatencyMs: number;
+  readonly estimatedUsdSaved: number;
+}
+
+export interface HourlyUsagePoint {
+  readonly hour: string;
+  readonly requests: number;
+  readonly promptTokens: number;
+  readonly completionTokens: number;
+  readonly cachedTokens: number;
+  readonly cacheHits: number;
+  readonly errors: number;
+  readonly failovers: number;
+  readonly avgLatencyMs: number;
+  readonly estimatedUsdSaved: number;
+}
+
+export interface ApiKeyUsageRow {
+  readonly apiKeyId: string;
+  readonly requests: number;
+  readonly promptTokens: number;
+  readonly completionTokens: number;
+  readonly errors: number;
+  readonly failovers: number;
+  readonly lastUsedAtMs: number;
+}
+
+export interface ModelUsageRow {
+  readonly modelId: string;
+  readonly requests: number;
+  readonly promptTokens: number;
+  readonly completionTokens: number;
+  readonly cachedTokens: number;
+  readonly cacheHits: number;
+  readonly errors: number;
+  readonly failovers: number;
+  readonly avgLatencyMs: number;
+}
+
+export interface RecentRequestLogRow {
+  readonly timestampMs: number;
+  readonly apiKeyId: string | null;
+  readonly modelRequested: string;
+  readonly modelServed: string;
+  readonly provider: string;
+  readonly status: number;
+  readonly latencyMs: number;
+  readonly promptTokens: number;
+  readonly completionTokens: number;
+  readonly cachedTokens: number;
+  readonly cacheHit: boolean;
+  readonly failovers: number;
+  readonly redactedCount: number;
+  readonly webSearchSources: number;
+  readonly receiptId: string | null;
+}
+
+export interface TelemetryWindowTotals {
+  readonly requests: number;
+  readonly promptTokens: number;
+  readonly completionTokens: number;
+  readonly cachedTokens: number;
+  readonly cacheHits: number;
+  readonly errors: number;
+  readonly failovers: number;
+  readonly avgLatencyMs: number;
+  readonly estimatedUsdSaved: number;
+}
+
+export interface AccountTelemetryPayload {
+  readonly available: boolean;
+  readonly userId: string;
+  readonly day: string;
+  readonly daysRequested: number;
+  readonly requestsToday: number;
+  readonly promptTokensToday: number;
+  readonly completionTokensToday: number;
+  readonly failoversDodgedToday: number;
+  readonly estimatedUsdSavedToday: number;
+  readonly byProvider: Record<string, number>;
+  readonly activeCooldowns: ReadonlyArray<{
+    readonly provider: string;
+    readonly keyLabel: string;
+    readonly reason: string;
+    readonly cooldownUntilMs: number;
+    readonly remainingSeconds: number;
+  }>;
+  readonly upstreamRateLimits?: readonly ProviderRateLimitSnapshot[];
+  readonly dailySeries: readonly DailyUsagePoint[];
+  readonly hourlySeries?: readonly HourlyUsagePoint[];
+  readonly byApiKey: readonly ApiKeyUsageRow[];
+  readonly byModel: readonly ModelUsageRow[];
+  readonly recentLogs: readonly RecentRequestLogRow[];
+  readonly totalsInWindow: TelemetryWindowTotals;
+}
+
+const DEFAULT_TELEMETRY_DAYS = 7;
+const MIN_TELEMETRY_DAYS = 1;
+const MAX_TELEMETRY_DAYS = 30;
+const PRIVATE_CACHE_CONTROL = 'private, no-store, no-cache, must-revalidate';
+
+function withPrivateCacheHeaders<T extends Response>(response: T): T {
+  const existingVary = response.headers.get('vary');
+  const tokens = existingVary
+    ? existingVary
+        .split(',')
+        .map((t) => t.trim())
+        .filter(Boolean)
+    : [];
+  for (const req of ['Cookie', 'Authorization']) {
+    if (!tokens.some((t) => t.toLowerCase() === req.toLowerCase())) {
+      tokens.push(req);
+    }
+  }
+  response.headers.set('Cache-Control', PRIVATE_CACHE_CONTROL);
+  response.headers.set('Vary', tokens.join(', '));
+  return response;
+}
+
+function parseWindowParam(raw: string | null): number | null {
+  if (!raw) return null;
+  const normalized = raw.trim().toLowerCase();
+  if (normalized === '24h' || normalized === '1d') return 1;
+  if (normalized === '7d') return 7;
+  if (normalized === '30d') return 30;
+  return null;
+}
+
+function parseDaysParam(raw: string | null): number {
+  if (!raw) return DEFAULT_TELEMETRY_DAYS;
+  const trimmed = raw.trim();
+  if (!/^-?\d+$/.test(trimmed)) return DEFAULT_TELEMETRY_DAYS;
+  const parsed = Number.parseInt(trimmed, 10);
+  if (!Number.isFinite(parsed)) return DEFAULT_TELEMETRY_DAYS;
+  return Math.max(MIN_TELEMETRY_DAYS, Math.min(MAX_TELEMETRY_DAYS, parsed));
+}
+
+function resolveTelemetryDays(searchParams: URLSearchParams): number {
+  const fromWindow = parseWindowParam(searchParams.get('window'));
+  if (fromWindow !== null) return fromWindow;
+  return parseDaysParam(searchParams.get('days'));
+}
+
+function emptyWindowTotals(): TelemetryWindowTotals {
+  return {
+    requests: 0,
+    promptTokens: 0,
+    completionTokens: 0,
+    cachedTokens: 0,
+    cacheHits: 0,
+    errors: 0,
+    failovers: 0,
+    avgLatencyMs: 0,
+    estimatedUsdSaved: 0,
+  };
+}
+
+function emptyTelemetry(userId: string, daysRequested: number): AccountTelemetryPayload {
+  return {
+    available: false,
+    userId,
+    day: new Date().toISOString().slice(0, 10),
+    daysRequested,
+    requestsToday: 0,
+    promptTokensToday: 0,
+    completionTokensToday: 0,
+    failoversDodgedToday: 0,
+    estimatedUsdSavedToday: 0,
+    byProvider: {},
+    activeCooldowns: [],
+    upstreamRateLimits: [],
+    dailySeries: [],
+    ...(daysRequested === 1 ? { hourlySeries: [] } : {}),
+    byApiKey: [],
+    byModel: [],
+    recentLogs: [],
+    totalsInWindow: emptyWindowTotals(),
+  };
+}
+
+/**
+ * Authenticated server-side proxy to Gateway `GET /v1/account/telemetry?userId=...&days=...`
+ * using `X-Wireseal-Internal-Secret` so the internal secret never leaves the server.
+ */
+async function handleGet(request: Request) {
+  const requestUrl = new URL(request.url);
+  const reqHeaders = await headers();
+  const actor = await resolveCredentialActor(reqHeaders, {
+    requestUrl,
+    disableCookieCache: true,
+  });
+
+  if (!actor) {
+    let resourceOrigin = 'https://wireseal.dev';
+    try {
+      const { appUrl } = await resolvePublicPortalUrls();
+      if (appUrl) {
+        resourceOrigin = appUrl.startsWith('https://') ? appUrl : 'https://wireseal.dev';
+      }
+    } catch {
+      resourceOrigin = 'https://wireseal.dev';
+    }
+    return NextResponse.json(
+      { error: 'Authentication required.' },
+      {
+        status: 401,
+        headers: {
+          'WWW-Authenticate': `Bearer realm="wireseal", resource_metadata="${resourceOrigin}/.well-known/oauth-protected-resource"`,
+        },
+      },
+    );
+  }
+
+  const daysRequested = resolveTelemetryDays(requestUrl.searchParams);
+
+  if (actor.isDemo) {
+    return NextResponse.json(emptyTelemetry(actor.userId, daysRequested), { status: 200 });
+  }
+
+  const [internalSecret, verifierSecret, configuredBase] = await Promise.all([
+    readRuntimeEnvVar('WIRESEAL_INTERNAL_SECRET'),
+    readRuntimeEnvVar('INTERNAL_VERIFIER_SECRET'),
+    readRuntimeEnvVar('NEXT_PUBLIC_API_BASE_URL'),
+  ]);
+  const secret = internalSecret || verifierSecret;
+  if (!secret) {
+    return NextResponse.json(emptyTelemetry(actor.userId, daysRequested), { status: 200 });
+  }
+
+  const apiBase = (configuredBase || getPublicApiBaseUrl()).replace(/\/+$/, '');
+  const dayParam = requestUrl.searchParams.get('day')?.trim();
+  const qs = new URLSearchParams({
+    userId: actor.userId,
+    days: String(daysRequested),
+  });
+  if (dayParam && /^\d{4}-\d{2}-\d{2}$/.test(dayParam)) {
+    qs.set('day', dayParam);
+  }
+
+  try {
+    const gatewayService = await getGatewayServiceBinding();
+    const targetUrl = `${apiBase}/v1/account/telemetry?${qs.toString()}`;
+    const init: RequestInit = {
+      method: 'GET',
+      redirect: 'manual',
+      headers: {
+        Accept: 'application/json',
+        'X-Wireseal-Internal-Secret': secret,
+      },
+      signal: AbortSignal.timeout(5_000),
+    };
+    const res = gatewayService
+      ? await gatewayService.fetch(targetUrl, init)
+      : await fetch(targetUrl, init);
+
+    if (res.status >= 300 && res.status < 400) {
+      await res.body?.cancel().catch(() => {});
+      return NextResponse.json(emptyTelemetry(actor.userId, daysRequested), { status: 200 });
+    }
+
+    if (!res.ok) {
+      return NextResponse.json(emptyTelemetry(actor.userId, daysRequested), { status: 200 });
+    }
+
+    const data = (await res.json()) as Partial<Omit<AccountTelemetryPayload, 'available'>>;
+    const { hourlySeries: rawHourlySeries, ...restData } = data;
+    const { hourlySeries: _baseHourly, ...baseWithoutHourly } = emptyTelemetry(
+      actor.userId,
+      daysRequested,
+    );
+    const resolvedDays =
+      typeof data.daysRequested === 'number' && Number.isFinite(data.daysRequested)
+        ? Math.max(MIN_TELEMETRY_DAYS, Math.min(MAX_TELEMETRY_DAYS, Math.trunc(data.daysRequested)))
+        : daysRequested;
+    const resolvedHourlySeries: readonly HourlyUsagePoint[] | undefined = Array.isArray(
+      rawHourlySeries,
+    )
+      ? rawHourlySeries
+      : resolvedDays === 1
+        ? []
+        : undefined;
+
+    const payload: AccountTelemetryPayload = {
+      ...baseWithoutHourly,
+      ...restData,
+      available: true,
+      userId:
+        typeof data.userId === 'string' && data.userId ? data.userId : baseWithoutHourly.userId,
+      day: typeof data.day === 'string' && data.day ? data.day : baseWithoutHourly.day,
+      daysRequested: resolvedDays,
+      byProvider:
+        data.byProvider && typeof data.byProvider === 'object' && !Array.isArray(data.byProvider)
+          ? data.byProvider
+          : baseWithoutHourly.byProvider,
+      activeCooldowns: Array.isArray(data.activeCooldowns)
+        ? data.activeCooldowns
+        : baseWithoutHourly.activeCooldowns,
+      upstreamRateLimits: Array.isArray(data.upstreamRateLimits)
+        ? data.upstreamRateLimits
+        : baseWithoutHourly.upstreamRateLimits,
+      dailySeries: Array.isArray(data.dailySeries)
+        ? data.dailySeries
+        : baseWithoutHourly.dailySeries,
+      ...(resolvedHourlySeries !== undefined ? { hourlySeries: resolvedHourlySeries } : {}),
+      byApiKey: Array.isArray(data.byApiKey) ? data.byApiKey : baseWithoutHourly.byApiKey,
+      byModel: Array.isArray(data.byModel) ? data.byModel : baseWithoutHourly.byModel,
+      recentLogs: Array.isArray(data.recentLogs) ? data.recentLogs : baseWithoutHourly.recentLogs,
+      totalsInWindow:
+        data.totalsInWindow && typeof data.totalsInWindow === 'object'
+          ? { ...baseWithoutHourly.totalsInWindow, ...data.totalsInWindow }
+          : baseWithoutHourly.totalsInWindow,
+    };
+
+    return NextResponse.json(payload, { status: 200 });
+  } catch {
+    return NextResponse.json(emptyTelemetry(actor.userId, daysRequested), { status: 200 });
+  }
+}
+
+export async function GET(request: Request) {
+  try {
+    return withPrivateCacheHeaders(await handleGet(request));
+  } catch {
+    return withPrivateCacheHeaders(
+      NextResponse.json({ error: 'Telemetry lookup failed.' }, { status: 500 }),
+    );
+  }
+}
+
+export function HEAD() {
+  return withPrivateCacheHeaders(new NextResponse(null, { status: 200 }));
+}
+
+export function OPTIONS() {
+  return withPrivateCacheHeaders(
+    new NextResponse(null, {
+      status: 204,
+      headers: {
+        Allow: 'GET, HEAD, OPTIONS',
+        'Access-Control-Allow-Origin': '*',
+        'Access-Control-Allow-Methods': 'GET, HEAD, OPTIONS',
+        'Access-Control-Allow-Headers': 'Authorization, Content-Type, Accept',
+      },
+    }),
+  );
+}

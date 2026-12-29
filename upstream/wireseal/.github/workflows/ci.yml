@@ -1,0 +1,191 @@
+name: CI
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    name: OSS Boundaries, Typecheck, Tests & Package Checks
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Setup Python 3.12
+        uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: '3.12'
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Check OSS licensing, SPDX headers & boundary hygiene
+        run: pnpm run check:oss
+
+      - name: Run Oxlint static analysis across monorepo
+        run: pnpm run lint:oxlint
+
+      - name: Test release, probe and deployment configuration
+        run: node --test .github/scripts/workflows.test.mjs
+
+      - name: Typecheck
+        run: pnpm typecheck
+
+      - name: Run JS/TS unit tests with lcov coverage
+        run: pnpm exec turbo run test --force -- --testTimeout=15000 --coverage --coverage.provider=v8 --coverage.reporter=lcov --coverage.reportsDirectory=coverage
+
+      - name: Run Python SDK unit tests with lcov coverage
+        run: |
+          python3 -m pip install --quiet --require-hashes -r packages/python-sdk/requirements-test.txt
+          python3 - <<'PY'
+          import dis, pathlib, sys, trace, types, unittest
+
+          def executable_lines(py_path: pathlib.Path) -> list[int]:
+              code = compile(py_path.read_bytes(), str(py_path), "exec")
+              lines: set[int] = set()
+              stack = [code]
+              while stack:
+                  co = stack.pop()
+                  for _, lineno in dis.findlinestarts(co):
+                      if isinstance(lineno, int) and lineno > 0:
+                          lines.add(lineno)
+                  for const in co.co_consts:
+                      if isinstance(const, types.CodeType):
+                          stack.append(const)
+              return sorted(lines)
+
+          sdk_root = pathlib.Path("packages/python-sdk").resolve()
+          sys.path.insert(0, str(sdk_root))
+          tracer = trace.Trace(count=1, trace=0, ignoredirs=[sys.prefix, sys.exec_prefix])
+          def run_suite():
+              suite = unittest.defaultTestLoader.discover(str(sdk_root / "tests"))
+              return unittest.TextTestRunner(verbosity=2).run(suite)
+          result = tracer.runfunc(run_suite)
+          if not result.wasSuccessful():
+              sys.exit(1)
+
+          counts = {(str(pathlib.Path(f).resolve()), ln): c for (f, ln), c in tracer.results().counts.items()}
+          records: list[str] = []
+          for py_file in sorted((sdk_root / "wireseal").rglob("*.py")):
+              exec_lines = executable_lines(py_file)
+              if not exec_lines:
+                  continue
+              rel = py_file.relative_to(pathlib.Path.cwd()).as_posix()
+              records.extend(["TN:", f"SF:{rel}"])
+              lh = 0
+              resolved = str(py_file.resolve())
+              for lineno in exec_lines:
+                  hits = counts.get((resolved, lineno), 0)
+                  records.append(f"DA:{lineno},{hits}")
+                  if hits > 0:
+                      lh += 1
+              records.extend([f"LF:{len(exec_lines)}", f"LH:{lh}", "end_of_record"])
+
+          out_dir = sdk_root / "coverage"
+          out_dir.mkdir(parents=True, exist_ok=True)
+          (out_dir / "lcov.info").write_text("\n".join(records) + "\n", encoding="utf-8")
+          PY
+
+      - name: Upload coverage reports to Codecov
+        uses: codecov/codecov-action@0fb7174895f61a3b6b78fc075e0cd60383518dac # v5
+        with:
+          files: apps/gateway/coverage/lcov.info,apps/verifier/coverage/lcov.info,apps/web/coverage/lcov.info,packages/shared/coverage/lcov.info,packages/db/coverage/lcov.info,packages/sdk/coverage/lcov.info,packages/ai-sdk-provider/coverage/lcov.info,packages/verify-cli/coverage/lcov.info,packages/cli/coverage/lcov.info,packages/python-sdk/coverage/lcov.info
+          disable_search: true
+          use_oidc: true
+          fail_ci_if_error: false
+
+      - name: Build all packages and apps
+        run: pnpm build
+
+      - name: Syntax-check internal scanner script
+        run: node --check scripts/scan-free-models.mjs
+
+      - name: Verify standalone CLI & npm pack --dry-run for publishable packages
+        run: |
+          set -euo pipefail
+          bash .github/scripts/check-packaged-cli.sh
+
+          for pkg_dir in \
+            packages/shared \
+            packages/sdk \
+            packages/ai-sdk-provider \
+            packages/verify-cli \
+            packages/cli
+          do
+            if [ -f "${pkg_dir}/package.json" ]; then
+              echo "=== npm pack --dry-run: ${pkg_dir} ==="
+              (cd "${pkg_dir}" && npm pack --dry-run)
+            else
+              echo "Skipping optional package directory (not present): ${pkg_dir}"
+            fi
+          done
+
+  e2e:
+    name: Playwright & Axe E2E Smoke Suite
+    runs-on: ubuntu-latest
+    needs: verify
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Build workspace dependencies & web portal
+        env:
+          NEXT_PUBLIC_APP_URL: http://127.0.0.1:3000
+          NEXT_PUBLIC_API_BASE_URL: https://api.wireseal.dev
+        run: |
+          pnpm --filter @wireseal/shared build
+          pnpm --filter @wireseal/db build
+          pnpm --filter @wireseal/web build
+
+      - name: Install lockfile-pinned Playwright & axe runner
+        run: |
+          npm --prefix .github/ci-e2e ci --no-audit --no-fund
+          .github/ci-e2e/node_modules/.bin/playwright install --with-deps chromium
+          # Node native ESM ignores NODE_PATH; symlink into apps/web/node_modules so dynamic import('@axe-core/playwright') resolves cleanly
+          ln -sfn "$(pwd)/.github/ci-e2e/node_modules/@playwright" apps/web/node_modules/@playwright
+          ln -sfn "$(pwd)/.github/ci-e2e/node_modules/@axe-core" apps/web/node_modules/@axe-core
+
+      - name: Run Playwright & axe E2E smoke tests
+        env:
+          CI: 'true'
+          E2E_BASE_URL: http://127.0.0.1:3000
+          NEXT_PUBLIC_APP_URL: http://127.0.0.1:3000
+          NEXT_PUBLIC_API_BASE_URL: https://api.wireseal.dev
+        run: |
+          .github/ci-e2e/node_modules/.bin/playwright test -c apps/web/playwright.config.ts
