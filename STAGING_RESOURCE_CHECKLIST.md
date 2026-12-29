@@ -57,3 +57,20 @@ Do not deploy until:
 6. A staging-only deployment plan and rollback plan are reviewed.
 
 Production `mano-ai` Worker remains untouched.
+
+## Verified staging configuration state
+
+The migration branch now uses these staging Worker names:
+- `mano-ai-portal-staging`
+- `mano-ai-gateway-staging`
+- `mano-ai-verifier-staging`
+
+Staging-only identity values use Mano AI naming and the repository URL `https://github.com/musclank/Mano-ai`. Production environment blocks were not renamed or repointed by these staging changes.
+
+The real resource IDs and account-specific portal/gateway URLs remain explicit placeholders. A static CI guard (`pnpm check:mano-staging`) checks that staging names, service bindings, placeholders, and 10 ms CPU caps stay consistent. This guard does not create resources or authorize deployment.
+
+## Important Workers Free runtime caveat
+
+Workers Free has a 10 ms CPU limit per Worker invocation. Static asset responses are free/unlimited, but dynamic portal requests still execute Worker code and can exceed 10 ms. Next.js server-side rendering/auth flows must be measured in staging; if they exceed the Free limit, the portal may require optimization or Workers Paid. Do not raise the configured staging CPU cap above 10 ms while using Workers Free.
+
+Current published Free allowances include 100,000 Worker requests/day, KV 100,000 reads/day and 1,000 writes/deletes/list operations/day, D1 5 million rows read/day and 100,000 rows written/day, and Hyperdrive 100,000 database queries/day. SQLite-backed Durable Objects are supported on Free with daily limits; only SQLite-backed Durable Objects are available on Free. Re-check the Cloudflare dashboard before testing because quotas reset daily and account usage is shared.
