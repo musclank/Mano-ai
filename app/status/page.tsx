@@ -118,7 +118,7 @@ export default function StatusPage() {
           })}
         </div>
         <p style={{ color: "var(--muted)", fontSize: 11, lineHeight: 1.7, margin: "20px 0 0" }}>
-          Catalogue availability does not mean provider connectivity. Authentication, API keys, live inference, routing, and metering remain disabled until secure backend services are configured.
+          Catalogue availability does not mean provider connectivity. Account authentication and API key management are enabled. Live inference, provider routing, and metering remain under development.
         </p>
       </section>
     </main>
