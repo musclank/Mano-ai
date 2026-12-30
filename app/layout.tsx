@@ -14,7 +14,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
   return <html lang="en" suppressHydrationWarning><body>
     <ThemeProvider attribute="class" defaultTheme="dark" enableSystem={false}>
       <Navbar />
-      <main>{children}</main>
+      <div>{children}</div>
       <Footer />
     </ThemeProvider>
   </body></html>;
