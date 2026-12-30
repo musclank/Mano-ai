@@ -45,7 +45,7 @@ export function AuthForm({ mode }: AuthFormProps) {
       if (isRegister && data.emailVerification === "not-configured") {
         setNotice("Your account has been created. Email verification is not configured yet; keep your account email secure.");
       }
-      router.push("/keys");
+      router.push("/account");
       router.refresh();
     } catch {
       setError("Connection problem. Please try again.");
