@@ -12,7 +12,7 @@ const MAX_OUTPUT_TOKENS = 1024;
 
 function error(status: number, message: string, code: string) {
   return Response.json(
-    { error: { message, type: status === 401 ? "authentication_error" : "invalid_request_error", code } },
+    { error: { message, type: status === 401 ? "authentication_error" : status >= 500 ? "server_error" : "invalid_request_error", code } },
     { status, headers: { "Cache-Control": "no-store, max-age=0" } }
   );
 }
@@ -46,12 +46,15 @@ export async function POST(request: Request) {
     temperature?: unknown;
     stream?: unknown;
   };
+  const contentLength = Number(request.headers.get("content-length") || 0);
+  if (contentLength > 65536) return error(413, "Request body exceeds 64 KB.", "request_too_large");
   try {
     body = await request.json() as typeof body;
   } catch {
     return error(400, "Request body must be valid JSON.", "invalid_json");
   }
 
+  if (!body || typeof body !== "object") return error(400, "Request body must be a JSON object.", "invalid_json");
   if (body.stream === true) {
     return error(400, "Streaming is not enabled yet. Send stream=false or omit the field.", "streaming_not_supported");
   }
