@@ -12,16 +12,26 @@ Mano AI is a Next.js App Router application deployed to Cloudflare Workers with 
 
 ## Current production scope
 
-The production site provides the Mano AI landing page, an illustrative model catalogue, a developer documentation page, a no-secret health endpoint, and a public read-only catalogue endpoint.
+The site currently includes the landing page, illustrative model catalogue, developer portal, quickstart and API reference documentation, system status page, security posture page, and two public read-only API endpoints.
 
-**Important:** model entries and performance figures in `lib/models.ts` are illustrative sample data. The following capabilities are not yet implemented: user authentication, secure API-key management, live provider/model discovery, model inference, provider routing/failover, usage metering, and billing/receipt verification. Do not use sample catalogue figures as live availability or pricing information.
+**Important:** model entries and performance figures in `lib/models.ts` are illustrative sample data. User authentication, secure API-key management, live provider/model discovery, model inference, provider routing/failover, usage metering, and billing/receipt verification are not implemented. Do not treat sample catalogue data as live availability or pricing.
 
 ## Public API
 
 - `GET /api/health` — application health and implemented capability flags.
 - `GET /api/v1/models` — read-only JSON representation of the display catalogue. Every entry is marked `catalogue-only`; the response identifies its source as `illustrative`.
 
-These endpoints do not provide model inference and do not require credentials. The catalogue endpoint must not be treated as a list of verified upstream provider model IDs.
+These endpoints do not provide model inference and do not require credentials. The catalogue endpoint is not a list of verified upstream provider model IDs.
+
+## Site routes
+
+- `/models` — illustrative model catalogue.
+- `/developers` — developer portal.
+- `/docs` — quickstart.
+- `/docs/api` — public API reference.
+- `/status` — live application health check and capability flags.
+- `/security` — current security posture and limitations.
+- `/keys` — API key readiness; key creation is not enabled.
 
 ## Cloudflare production deployment
 
@@ -34,7 +44,7 @@ Build configuration:
 - Deploy command: `npx opennextjs-cloudflare deploy`
 - Root directory: `/`
 
-Push changes to `main` to trigger the configured Cloudflare production build. No GitHub Actions Cloudflare secrets are required for this Cloudflare Builds integration.
+Push changes to `main` to trigger the configured Cloudflare production build. This deployment path does not require GitHub Actions Cloudflare secrets.
 
 ## Local development
 
@@ -51,9 +61,11 @@ Open http://localhost:3000.
 - `npm run cf:preview` — build and run a local Cloudflare preview.
 - `npm run cf:deploy` — build and deploy the Worker (requires an authenticated Wrangler session).
 
-## Implementation principles
+## Security and implementation principles
 
 - Keep production deployment Cloudflare-compatible.
 - Prefer the existing free-tier setup and avoid adding paid infrastructure without approval.
 - Never commit provider API keys, signing keys, or other secrets.
-- Implement live provider integrations only after their API credentials and secure storage approach are configured.
+- Do not accept secrets through public preview pages or unauthenticated endpoints.
+- Before enabling accounts or API keys, configure persistent storage, server-side secret handling, session protection, rate limits, and key revocation/audit controls.
+- Implement live provider integrations only after secure credential storage and provider access are configured.
