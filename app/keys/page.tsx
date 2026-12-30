@@ -151,7 +151,7 @@ export default function ApiKeysPage() {
         </div>}
       </section>
 
-      <div className="auth-security"><LockKeyhole size={16}/><span>Secrets are shown once and stored only as SHA-256 hashes. API keys are not yet accepted by inference endpoints; live model access remains disabled.</span></div>
+      <div className="auth-security"><LockKeyhole size={16}/><span>Secrets are shown once and stored only as SHA-256 hashes. API keys authenticate requests to the Mano AI inference endpoint. Streaming and provider selection are not enabled yet.</span></div>
       <div style={{marginTop:20}}><Link href="/account" className="button button-outline">Back to account</Link></div>
     </main>
   );
