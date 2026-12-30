@@ -5,6 +5,12 @@ const SALT_BYTES = 16;
 const KEY_BYTES = 32;
 const encoder = new TextEncoder();
 
+function toArrayBuffer(bytes: Uint8Array): ArrayBuffer {
+  const buffer = new ArrayBuffer(bytes.byteLength);
+  new Uint8Array(buffer).set(bytes);
+  return buffer;
+}
+
 function toBase64Url(bytes: Uint8Array): string {
   let binary = "";
   for (const byte of bytes) binary += String.fromCharCode(byte);
@@ -31,13 +37,13 @@ function validPassword(password: string): boolean {
 async function derive(password: string, salt: Uint8Array): Promise<Uint8Array> {
   const material = await crypto.subtle.importKey(
     "raw",
-    encoder.encode(password),
+    toArrayBuffer(encoder.encode(password)),
     ALGORITHM,
     false,
     ["deriveBits"]
   );
   const bits = await crypto.subtle.deriveBits(
-    { name: ALGORITHM, hash: HASH_NAME, salt, iterations: ITERATIONS },
+    { name: ALGORITHM, hash: HASH_NAME, salt: toArrayBuffer(salt), iterations: ITERATIONS },
     material,
     KEY_BYTES * 8
   );
