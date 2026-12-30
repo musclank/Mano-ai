@@ -16,7 +16,7 @@ export function Navbar() {
         <button className="nav-language" aria-label="Language">EN <ChevronDown size={13}/></button>
         <button className="icon-button" aria-label="Toggle theme" onClick={() => setTheme(theme === "dark" ? "light" : "dark")}>{ready && theme === "dark" ? <Sun size={17}/> : <Moon size={17}/>}</button>
         <a className="github-link" href="https://github.com/musclank/Mano-ai" target="_blank" rel="noreferrer"><Github size={15}/> Star on GitHub</a>
-        <Link href="/keys" className="button button-dark nav-cta">API Keys</Link>
+        <Link href="/login" className="github-link">Sign in</Link><Link href="/register" className="button button-dark nav-cta">Create account</Link>
       </div>
     </div>
   </header>;
