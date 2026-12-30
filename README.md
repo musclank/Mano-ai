@@ -15,7 +15,7 @@ Mano AI is a Next.js App Router application deployed to Cloudflare Workers with 
 
 The site currently includes the landing page, illustrative model catalogue, developer portal, quickstart and API reference documentation, system status page, security posture page, and two public read-only API endpoints.
 
-**Important:** model entries and performance figures in `lib/models.ts` are illustrative sample data. Account registration and password login are implemented in the application, backed by Cloudflare D1. Email verification is not configured. Secure API-key management, live provider/model discovery, model inference, provider routing/failover, usage metering, and billing/receipt verification are not implemented. Do not treat sample catalogue data as live availability or pricing.
+**Important:** model entries and performance figures in `lib/models.ts` are illustrative sample data. Account registration and password login are implemented in the application, backed by Cloudflare D1. Email verification is not configured. Authenticated API-key creation, listing, one-time secret display, and revocation are implemented. Live provider/model discovery, model inference, provider routing/failover, usage metering, and billing/receipt verification are not implemented. Do not treat sample catalogue data as live availability or pricing.
 
 ## Public API
 
@@ -71,7 +71,7 @@ Open http://localhost:3000.
 - Prefer the existing free-tier setup and avoid adding paid infrastructure without approval.
 - Never commit provider API keys, signing keys, or other secrets.
 - Do not accept secrets through public preview pages or unauthenticated endpoints.
-- Before enabling accounts or API keys, configure persistent storage, server-side secret handling, session protection, rate limits, and key revocation/audit controls.
+- Keep API key secrets server-side after their one-time display; only SHA-256 hashes are stored. API-key inference authentication is a separate remaining task.
 - Implement live provider integrations only after secure credential storage and provider access are configured.
 
 ## Cloudflare D1 database
