@@ -10,7 +10,7 @@ export default function ApiReferencePage() {
           <h1>API reference<span className="heading-period">.</span></h1>
           <p>Documented public endpoints currently available in Mano AI.</p>
         </div>
-        <div className="catalog-count"><Code2 size={15} /><span>Read-only API</span></div>
+        <div className="catalog-count"><Code2 size={15} /><span>Public and authenticated API</span></div>
       </div>
       <section className="code-card" style={{ padding: 26, marginBottom: 18 }}>
         <span className="model-badge">GET</span>
@@ -36,7 +36,7 @@ export default function ApiReferencePage() {
       </section>
       <section className="code-card" style={{ padding: 24 }}>
         <div style={{ display: "flex", gap: 10, alignItems: "center", marginBottom: 10 }}><ShieldCheck size={19} style={{ color: "var(--green)" }} /><h2 style={{ margin: 0, fontSize: 19 }}>Not yet supported</h2></div>
-        <p style={{ color: "var(--muted)", lineHeight: 1.8, margin: 0 }}>API key bearer authentication is available through GET /api/v1/me. Streaming inference, provider routing, usage records, and billing APIs are not yet available. Inference availability depends on the Cloudflare Workers AI binding being deployed and within its daily allowance.</p>
+        <p style={{ color: "var(--muted)", lineHeight: 1.8, margin: 0 }}>Authenticated chat inference is available through POST /api/v1/chat/completions using Cloudflare Workers AI. Streaming, provider routing, usage records, and billing APIs are not yet available. Inference availability depends on the Workers AI binding and its daily allowance.</p>
         <div style={{ marginTop: 20 }}><Link href="/keys" className="button button-outline">Manage API keys</Link></div>
       </section>
     </main>
