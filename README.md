@@ -15,7 +15,7 @@ Mano AI is a Next.js App Router application deployed to Cloudflare Workers with 
 
 The site currently includes the landing page, illustrative model catalogue, developer portal, quickstart and API reference documentation, system status page, security posture page, and two public read-only API endpoints.
 
-**Important:** model entries and performance figures in `lib/models.ts` are illustrative sample data. User authentication, secure API-key management, live provider/model discovery, model inference, provider routing/failover, usage metering, and billing/receipt verification are not implemented. Do not treat sample catalogue data as live availability or pricing.
+**Important:** model entries and performance figures in `lib/models.ts` are illustrative sample data. Account registration and password login are implemented in the application, backed by Cloudflare D1. Email verification is not configured. Secure API-key management, live provider/model discovery, model inference, provider routing/failover, usage metering, and billing/receipt verification are not implemented. Do not treat sample catalogue data as live availability or pricing.
 
 ## Public API
 
@@ -32,6 +32,8 @@ These endpoints do not provide model inference and do not require credentials. T
 - `/docs/api` — public API reference.
 - `/status` — live application health check and capability flags.
 - `/security` — current security posture and limitations.
+- `/register` — create an account.
+- `/login` — sign in with an account.
 - `/keys` — API key readiness; key creation is not enabled.
 
 ## Cloudflare production deployment
@@ -75,10 +77,10 @@ Open http://localhost:3000.
 
 A D1 database named `mano-ai` has been created in Cloudflare and is configured in `wrangler.jsonc` with binding `MANO_DB`. The database ID is stored in the Worker configuration; do not expose or replace it with a placeholder.
 
-The identity and API-key schema is in `migrations/0001_identity_and_api_keys.sql`. The migration must be applied to the remote database before any account or API-key functionality is enabled:
+The identity schema is in `migrations/0001_identity_and_api_keys.sql`. Authentication rate-limit storage is in `migrations/0002_auth_rate_limits.sql`. Both migrations must be applied to the remote database before registration and login can work:
 
 ```bash
 npx wrangler d1 migrations apply mano-ai --remote
 ```
 
-After applying it, deploy and verify the Worker binding. The server-side helper in `lib/cloudflare-db.ts` fails closed when the binding is absent. No login, session, or API-key endpoint is enabled by this database configuration alone.
+After applying both migrations, deploy and verify the Worker binding. The registration and login endpoints fail closed when D1 or the persistent rate-limit table is unavailable. Passwords are hashed server-side with PBKDF2-SHA-256; opaque session tokens are stored only as SHA-256 hashes and sent in HttpOnly, Secure, SameSite=Lax cookies. Registration and login POST requests require a same-origin Origin header and are rate-limited using D1. Email verification is not configured, so accounts are currently created without an email verification step. API-key creation and live model inference remain disabled.
