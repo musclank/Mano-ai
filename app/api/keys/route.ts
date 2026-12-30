@@ -1,6 +1,7 @@
 import { getSessionUser } from "@/lib/auth-session";
 import { getManoDatabase } from "@/lib/cloudflare-db";
 import { generateOpaqueToken, hashToken } from "@/lib/auth-crypto";
+import { allowAuthAttempt } from "@/lib/auth-security";
 
 export const dynamic = "force-dynamic";
 
@@ -46,13 +47,16 @@ export async function POST(request: Request) {
   try {
     const user = await getSessionUser(request);
     if (!user) return jsonError(401, "Sign in to create an API key.");
-    const body = await request.json() as { name?: unknown; expiresInDays?: unknown };
+    let body: { name?: unknown; expiresInDays?: unknown };
+    try { body = await request.json() as { name?: unknown; expiresInDays?: unknown }; }
+    catch { return jsonError(400, "Invalid request body."); }
     const name = typeof body.name === "string" ? body.name.trim() : "";
     if (!name || name.length > 48) return jsonError(400, "Enter a key name between 1 and 48 characters.");
     const allowedExpiry = [30, 90, 365, 0];
     const expiresInDays = typeof body.expiresInDays === "number" ? body.expiresInDays : 0;
     if (!allowedExpiry.includes(expiresInDays)) return jsonError(400, "Invalid key expiration.");
     
+    if (!(await allowAuthAttempt(request, `api-key-create:${user.id}`))) return jsonError(429, "Too many key creation attempts. Try again in 15 minutes.");
     const db = getManoDatabase();
     const activeCount = await db.prepare(
       "SELECT COUNT(*) AS total FROM api_keys WHERE user_id = ? AND revoked_at IS NULL AND (expires_at IS NULL OR expires_at > ?)"
@@ -86,7 +90,9 @@ export async function DELETE(request: Request) {
   try {
     const user = await getSessionUser(request);
     if (!user) return jsonError(401, "Sign in to revoke an API key.");
-    const body = await request.json() as { id?: unknown };
+    let body: { id?: unknown };
+    try { body = await request.json() as { id?: unknown }; }
+    catch { return jsonError(400, "Invalid request body."); }
     if (typeof body.id !== "string" || body.id.length > 64) return jsonError(400, "Invalid API key.");
     const db = getManoDatabase();
     const now = Math.floor(Date.now() / 1000);
