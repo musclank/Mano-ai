@@ -54,6 +54,10 @@ export async function POST(request: Request) {
     if (!allowedExpiry.includes(expiresInDays)) return jsonError(400, "Invalid key expiration.");
     
     const db = getManoDatabase();
+    const activeCount = await db.prepare(
+      "SELECT COUNT(*) AS total FROM api_keys WHERE user_id = ? AND revoked_at IS NULL AND (expires_at IS NULL OR expires_at > ?)"
+    ).bind(user.id, Math.floor(Date.now() / 1000)).first<{ total: number }>();
+    if ((activeCount?.total ?? 0) >= 10) return jsonError(409, "You can have up to 10 active API keys. Revoke an existing key first.");
     const now = Math.floor(Date.now() / 1000);
     const id = crypto.randomUUID();
     const secret = `mano_live_${generateOpaqueToken(32)}`;
