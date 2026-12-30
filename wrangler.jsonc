@@ -8,6 +8,14 @@
     "directory": ".open-next/assets",
     "binding": "ASSETS"
   },
+  "d1_databases": [
+    {
+      "binding": "MANO_DB",
+      "database_name": "mano-ai",
+      "database_id": "22ecde35-de58-4257-ba24-681deb5981c5",
+      "migrations_dir": "migrations"
+    }
+  ],
   "workers_dev": true,
   "preview_urls": true,
   "observability": {
