@@ -8,6 +8,7 @@ type Health = {
   service: string;
   status: string;
   checkedAt: string;
+  database?: { provider: string; binding: string; status: "connected" | "unavailable" };
   capabilities: Record<string, boolean>;
 };
 
@@ -72,6 +73,19 @@ export default function StatusPage() {
         <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, flexWrap: "wrap", marginTop: 22 }}>
           <span style={{ color: "var(--muted)", fontSize: 11 }}>Last checked: {checkedAt ? new Date(checkedAt).toLocaleString() : "—"}</span>
           <button className="button button-outline" onClick={() => void checkHealth()} disabled={state === "loading"}><RefreshCw size={14} /> Refresh status</button>
+        </div>
+      </section>
+
+      <section className="code-card" style={{ padding: 22, marginBottom: 20 }}>
+        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, flexWrap: "wrap" }}>
+          <div>
+            <div className="eyebrow">DATABASE CONNECTIVITY</div>
+            <h2 style={{ margin: "8px 0 4px", fontSize: 19 }}>Cloudflare D1</h2>
+            <p style={{ margin: 0, color: "var(--muted)", fontSize: 12 }}>Binding: MANO_DB</p>
+          </div>
+          <span style={{ color: health?.database?.status === "connected" ? "var(--green)" : "var(--muted)", fontSize: 12 }}>
+            {state === "loading" ? "Checking…" : health?.database?.status === "connected" ? "Connected" : "Not verified"}
+          </span>
         </div>
       </section>
 
