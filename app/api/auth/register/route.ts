@@ -8,6 +8,7 @@ export const dynamic = "force-dynamic";
 const SESSION_SECONDS = 60 * 60 * 24 * 7;
 
 export async function POST(request: Request) {
+  let failureStage = "rate_limit";
   if (!isSameOrigin(request)) return authError(403, "Cross-origin request rejected.");
 
   let body: unknown;
@@ -40,11 +41,14 @@ export async function POST(request: Request) {
       return authError(429, "Too many attempts. Try again in 15 minutes.");
     }
 
+    failureStage = "database_binding";
     const db = getManoDatabase();
     const userId = crypto.randomUUID();
     const now = Math.floor(Date.now() / 1000);
+    failureStage = "password_hash";
     const passwordHash = await hashPassword(password);
 
+    failureStage = "user_insert";
     const inserted = await db.prepare(
       `INSERT OR IGNORE INTO users (id, email, password_hash, email_verified_at, status, created_at, updated_at)
        VALUES (?, ?, ?, NULL, 'active', ?, ?)
@@ -55,6 +59,7 @@ export async function POST(request: Request) {
       return authError(409, "An account with this email already exists. Sign in instead.");
     }
 
+    failureStage = "session_insert";
     const sessionToken = generateOpaqueToken();
     const tokenHash = await hashToken(sessionToken);
     const sessionId = crypto.randomUUID();
@@ -83,6 +88,9 @@ export async function POST(request: Request) {
     );
   } catch (error) {
     console.error("[auth/register] Registration failed:", error);
-    return authError(503, "Registration is temporarily unavailable. Check the database setup and try again.");
+    return Response.json(
+      { success: false, error: "Registration is temporarily unavailable. Check the database setup and try again.", code: `AUTH_REGISTER_${failureStage.toUpperCase()}` },
+      { status: 503, headers: { "Cache-Control": "no-store, max-age=0" } }
+    );
   }
 }
