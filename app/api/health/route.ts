@@ -10,6 +10,7 @@ export async function GET() {
       capabilities: {
         health: true,
         model_catalogue: true,
+        public_catalogue_api: true,
         authentication: false,
         api_keys: false,
         live_inference: false,
