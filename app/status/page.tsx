@@ -8,7 +8,7 @@ type Health = {
   service: string;
   status: string;
   checkedAt: string;
-  database?: { provider: string; binding: string; status: "connected" | "unavailable" };
+  database?: { provider: string; binding: string; status: "connected" | "unavailable"; schema: { tables: Record<string, boolean>; indexes: Record<string, boolean>; complete: boolean } | null };
   capabilities: Record<string, boolean>;
 };
 
@@ -87,6 +87,18 @@ export default function StatusPage() {
             {state === "loading" ? "Checking…" : health?.database?.status === "connected" ? "Connected" : "Not verified"}
           </span>
         </div>
+        {health?.database?.status === "connected" && health.database.schema && (
+          <div style={{ marginTop: 18, display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(150px, 1fr))", gap: 8 }}>
+            {Object.entries(health.database.schema.tables).map(([name, exists]) => (
+              <div key={name} style={{ border: "1px solid var(--line)", borderRadius: 8, padding: 11, display: "flex", justifyContent: "space-between", gap: 8, fontSize: 11 }}>
+                <code>{name}</code><span style={{ color: exists ? "var(--green)" : "#f59e0b" }}>{exists ? "Ready" : "Missing"}</span>
+              </div>
+            ))}
+            <div style={{ gridColumn: "1 / -1", color: health.database.schema.complete ? "var(--green)" : "#f59e0b", fontSize: 11, marginTop: 4 }}>
+              {health.database.schema.complete ? "All required tables and indexes detected." : "Some required schema objects are missing."}
+            </div>
+          </div>
+        )}
       </section>
 
       <section className="code-card" style={{ padding: 26 }}>
