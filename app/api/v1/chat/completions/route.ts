@@ -1,4 +1,4 @@
-import { authenticateApiKey } from "@/lib/api-key-auth";
+import { authenticateApiKey, type ApiKeyPrincipal } from "@/lib/api-key-auth";
 import { getManoDatabase } from "@/lib/cloudflare-db";
 import { getWorkersAI, type WorkersAIMessage } from "@/lib/cloudflare-ai";
 
@@ -34,7 +34,7 @@ async function allowInference(keyId: string): Promise<boolean> {
 }
 
 export async function POST(request: Request) {
-  let principal;
+  let principal: ApiKeyPrincipal | null;
   try { principal = await authenticateApiKey(request); }
   catch { return error(503, "API authentication service is temporarily unavailable.", "authentication_unavailable"); }
   if (!principal) return error(401, "A valid Mano AI API key is required.", "invalid_api_key");
