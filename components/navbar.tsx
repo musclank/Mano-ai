@@ -11,7 +11,7 @@ export function Navbar() {
   return <header className="site-nav">
     <div className="nav-inner">
       <Link href="/" className="brand"><span className="brand-mark"><Hexagon size={19} strokeWidth={2.4}/></span><span>Mano<span className="brand-ai">AI</span></span></Link>
-      <nav className="nav-links"><Link href="/models">Models</Link><a href="/#platform">Platform</a><a href="/#developers">Developers</a></nav>
+      <nav className="nav-links"><Link href="/models">Models</Link><a href="/#platform">Platform</a><Link href="/developers">Developers</Link></nav>
       <div className="nav-actions">
         <button className="nav-language" aria-label="Language">EN <ChevronDown size={13}/></button>
         <button className="icon-button" aria-label="Toggle theme" onClick={() => setTheme(theme === "dark" ? "light" : "dark")}>{ready && theme === "dark" ? <Sun size={17}/> : <Moon size={17}/>}</button>
