@@ -9,6 +9,7 @@ Mano AI is a Next.js App Router application deployed to Cloudflare Workers with 
 - Framer Motion
 - Lucide React
 - Cloudflare Workers + OpenNext
+- Cloudflare D1 for persistent identity data
 
 ## Current production scope
 
@@ -70,32 +71,14 @@ Open http://localhost:3000.
 - Before enabling accounts or API keys, configure persistent storage, server-side secret handling, session protection, rate limits, and key revocation/audit controls.
 - Implement live provider integrations only after secure credential storage and provider access are configured.
 
+## Cloudflare D1 database
 
-## Cloudflare D1 database (prepared, not yet connected)
+A D1 database named `mano-ai` has been created in Cloudflare and is configured in `wrangler.jsonc` with binding `MANO_DB`. The database ID is stored in the Worker configuration; do not expose or replace it with a placeholder.
 
-The identity and API-key schema is in `migrations/0001_identity_and_api_keys.sql`.
-It is deliberately not active in production until a D1 database is created and bound.
+The identity and API-key schema is in `migrations/0001_identity_and_api_keys.sql`. The migration must be applied to the remote database before any account or API-key functionality is enabled:
 
-To connect it later:
-
-1. Create a D1 database in the Cloudflare dashboard (or Wrangler).
-2. Add a D1 binding named `MANO_DB` to `wrangler.jsonc`, using the real database ID from your Cloudflare account.
-3. Apply the migration with Wrangler against that database.
-4. Deploy and verify the binding before enabling any authentication or API-key routes.
-
-Example binding shape (replace the placeholder with the actual database ID; do not commit a placeholder as a production value):
-
-```jsonc
-{
-  "d1_databases": [
-    {
-      "binding": "MANO_DB",
-      "database_name": "mano-ai",
-      "database_id": "YOUR_REAL_D1_DATABASE_ID",
-      "migrations_dir": "migrations"
-    }
-  ]
-}
+```bash
+npx wrangler d1 migrations apply mano-ai --remote
 ```
 
-The server-side helper in `lib/cloudflare-db.ts` fails closed when the binding is absent. No login, session, or API-key endpoint is enabled by this preparation alone.
+After applying it, deploy and verify the Worker binding. The server-side helper in `lib/cloudflare-db.ts` fails closed when the binding is absent. No login, session, or API-key endpoint is enabled by this database configuration alone.
