@@ -34,7 +34,9 @@ async function allowInference(keyId: string): Promise<boolean> {
 }
 
 export async function POST(request: Request) {
-  const principal = await authenticateApiKey(request).catch(() => null);
+  let principal;
+  try { principal = await authenticateApiKey(request); }
+  catch { return error(503, "API authentication service is temporarily unavailable.", "authentication_unavailable"); }
   if (!principal) return error(401, "A valid Mano AI API key is required.", "invalid_api_key");
 
   let body: {
