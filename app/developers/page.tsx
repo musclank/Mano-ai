@@ -10,7 +10,7 @@ export default function DevelopersPage() {
         <div>
           <div className="eyebrow"><span className="status-dot" /> DEVELOPER RESOURCES</div>
           <h1>Developers<span className="heading-period">.</span></h1>
-          <p>Explore the public catalogue and authenticated developer endpoints currently available on Mano AI.</p>
+          <p>Explore Mano AI's catalogue, API-key authentication, and Cloudflare AI inference endpoint.</p>
         </div>
         <div className="catalog-count"><Code2 size={15} /><span>Preview API</span></div>
       </div>
@@ -37,7 +37,7 @@ export default function DevelopersPage() {
         <ul style={{ color: "var(--muted)", lineHeight: 2, paddingLeft: 20, margin: 0 }}>
           <li>Catalogue entries are illustrative, not live provider data.</li>
           <li>API keys can be created and revoked in your signed-in workspace. Bearer authentication is available at GET /api/v1/me.</li>
-          <li>Chat completions, live inference, provider routing, and usage metering are not available.</li>
+          <li>The chat completion endpoint is implemented with Cloudflare Workers AI (GLM-4.7-Flash). Streaming, external provider routing, and usage metering are not available yet.</li>
           <li>Never expose your API key in browser code or public repositories.</li>
         </ul>
         <div style={{ marginTop: 24 }}>
