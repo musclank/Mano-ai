@@ -60,10 +60,16 @@ export async function POST(request: Request) {
     const sessionId = crypto.randomUUID();
     const expiresAt = now + SESSION_SECONDS;
 
-    await db.prepare(
-      `INSERT INTO sessions (id, user_id, token_hash, csrf_token_hash, expires_at, created_at, last_seen_at, revoked_at)
-       VALUES (?, ?, ?, NULL, ?, ?, ?, NULL)`
-    ).bind(sessionId, userId, tokenHash, expiresAt, now, now).run();
+    try {
+      await db.prepare(
+        `INSERT INTO sessions (id, user_id, token_hash, csrf_token_hash, expires_at, created_at, last_seen_at, revoked_at)
+         VALUES (?, ?, ?, NULL, ?, ?, ?, NULL)`
+      ).bind(sessionId, userId, tokenHash, expiresAt, now, now).run();
+    } catch (sessionError) {
+      // Avoid leaving an account that was created without a usable login session.
+      await db.prepare("DELETE FROM users WHERE id = ?").bind(userId).run();
+      throw sessionError;
+    }
 
     return Response.json(
       { success: true, user: { id: userId, email: normalizedEmail }, emailVerification: "not-configured" },
