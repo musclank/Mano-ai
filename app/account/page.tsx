@@ -19,7 +19,11 @@ export default function AccountPage() {
       .then(async (response) => {
         const data = await response.json() as { authenticated?: boolean; user?: Account };
         if (!active) return;
-        if (!response.ok || !data.authenticated || !data.user) {
+        if (response.status === 503 || !response.ok && response.status >= 500) {
+          setError("The account service is temporarily unavailable. Please try again shortly.");
+          return;
+        }
+        if (response.status === 401 || !data.authenticated || !data.user) {
           router.replace("/login");
           return;
         }
