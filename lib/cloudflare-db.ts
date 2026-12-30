@@ -33,7 +33,7 @@ export function getManoDatabase(): D1Database {
 
   if (!database) {
     throw new Error(
-      "Mano AI database is not configured. Provision Cloudflare D1 and add the MANO_DB binding before enabling this feature.",
+      "Mano AI D1 binding MANO_DB is unavailable in this runtime. Check the Cloudflare Worker D1 binding and deployment.",
     );
   }
 
