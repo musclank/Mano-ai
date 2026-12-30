@@ -22,6 +22,7 @@ The site currently includes the landing page, illustrative model catalogue, deve
 - `GET /api/health` — application health and implemented capability flags.
 - `GET /api/v1/models` — read-only JSON representation of the display catalogue. Every entry is marked `catalogue-only`; the response identifies its source as `illustrative`.
 - `GET /api/v1/me` — verifies a bearer API key and returns its associated account and key metadata.
+- `POST /api/v1/chat/completions` — API-key authenticated text inference through Cloudflare Workers AI (`@cf/zai-org/glm-4.7-flash`), limited to 30 requests per key per minute and 1,024 output tokens.
 
 These endpoints do not provide model inference and do not require credentials. The catalogue endpoint is not a list of verified upstream provider model IDs.
 
@@ -85,4 +86,4 @@ The identity schema is in `migrations/0001_identity_and_api_keys.sql`. Authentic
 npx wrangler d1 migrations apply mano-ai --remote
 ```
 
-After applying both migrations, deploy and verify the Worker binding. The registration and login endpoints fail closed when D1 or the persistent rate-limit table is unavailable. Passwords are hashed server-side with scrypt (legacy PBKDF2 hashes remain verifiable); opaque session tokens are stored only as SHA-256 hashes and sent in HttpOnly, Secure, SameSite=Lax cookies. Registration and login POST requests require a same-origin Origin header and are rate-limited using D1. Email verification is not configured, so accounts are currently created without an email verification step. API keys can be created, listed, revoked, and verified with `GET /api/v1/me`. They are not yet accepted by inference endpoints. Live model inference remains disabled.
+After applying both migrations, deploy and verify the Worker binding. The registration and login endpoints fail closed when D1 or the persistent rate-limit table is unavailable. Passwords are hashed server-side with scrypt (legacy PBKDF2 hashes remain verifiable); opaque session tokens are stored only as SHA-256 hashes and sent in HttpOnly, Secure, SameSite=Lax cookies. Registration and login POST requests require a same-origin Origin header and are rate-limited using D1. Email verification is not configured, so accounts are currently created without an email verification step. API keys can be created, listed, revoked, and verified with `GET /api/v1/me`. They authenticate the chat completion endpoint. The endpoint uses the Cloudflare Workers AI binding `AI`; streaming, external provider routing, and usage metering remain disabled. Live availability must be verified after the Cloudflare deployment.
