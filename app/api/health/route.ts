@@ -38,7 +38,7 @@ export async function GET() {
   return Response.json({
     ok:true,service:"mano-ai",status:"online",environment:process.env.NODE_ENV??"unknown",
     database:{provider:"cloudflare-d1",binding:"MANO_DB",status:database,schema},
-    capabilities:{health:true,model_catalogue:true,public_catalogue_api:true,authentication:true,api_keys:true,live_inference:false,provider_routing:false,usage_metering:false},
+    capabilities:{health:true,model_catalogue:true,public_catalogue_api:true,authentication:true,api_keys:true,live_inference:true,provider_routing:false,usage_metering:false},
     checkedAt:new Date().toISOString()
   },{headers:{"Cache-Control":"no-store, max-age=0"}});
 }
