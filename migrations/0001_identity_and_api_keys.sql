@@ -1,5 +1,5 @@
 -- Mano AI identity and API-key foundation.
--- This migration is intentionally not bound to production until a D1 database is provisioned.
+-- This migration is bound to the production MANO_DB D1 database. The initial tables were also created manually in the D1 Console; CREATE IF NOT EXISTS keeps this migration safe to apply.
 -- Never store raw session tokens, passwords, or API keys in these tables.
 
 PRAGMA foreign_keys = ON;
