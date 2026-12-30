@@ -1,5 +1,5 @@
 import { getManoDatabase } from "@/lib/cloudflare-db";
-import { hashToken } from "@/lib/auth-crypto";
+
 
 const WINDOW_SECONDS = 15 * 60;
 const IP_LIMIT = 20;
@@ -34,8 +34,12 @@ async function consume(bucketKey: string, limit: number, now: number): Promise<b
 /** Persistent D1-backed limits; fail closed if the counter table is unavailable. */
 export async function allowAuthAttempt(request: Request, identity: string): Promise<boolean> {
   const ip = request.headers.get("cf-connecting-ip") || "unknown";
-  const ipHash = await hashToken(`ip:${ip}`);
-  const identityHash = await hashToken(`identity:${identity.toLowerCase()}`);
+  const digestKey = async (value: string) => {
+    const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(value));
+    return Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, "0")).join("");
+  };
+  const ipHash = await digestKey(`ip:${ip}`);
+  const identityHash = await digestKey(`identity:${identity.toLowerCase()}`);
   const now = Math.floor(Date.now() / 1000);
 
   const ipAllowed = await consume(`ip:${ipHash}`, IP_LIMIT, now);
