@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import type { FormEvent } from "react";
 import Link from "next/link";
 import { Copy, KeyRound, LockKeyhole, Plus, ShieldCheck, Trash2, Check } from "lucide-react";
 
@@ -42,7 +43,7 @@ export default function ApiKeysPage() {
 
   useEffect(() => { void loadKeys(); }, [loadKeys]);
 
-  async function createKey(event: React.FormEvent<HTMLFormElement>) {
+  async function createKey(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setBusy(true); setError(""); setNewKey(null); setCopied(false);
     try {
@@ -125,7 +126,7 @@ export default function ApiKeysPage() {
         <p style={{color:"var(--muted)",fontSize:12,lineHeight:1.7}}>This is the only time the full key will be shown. Store it securely; Mano AI saves only its hash.</p>
         <div style={{display:"flex",gap:10,flexWrap:"wrap",alignItems:"center"}}>
           <code style={{flex:"1 1 280px",padding:13,background:"var(--bg)",border:"1px solid var(--line)",borderRadius:8,overflowWrap:"anywhere",color:"var(--green)"}}>{newKey.secret}</code>
-          <button className="button button-dark" onClick={copySecret} type="button}>{copied ? <Check size={15}/> : <Copy size={15}/>} {copied ? "Copied" : "Copy key"}</button>
+          <button className="button button-dark" onClick={copySecret} type="button">{copied ? <Check size={15}/> : <Copy size={15}/>} {copied ? "Copied" : "Copy key"}</button>
         </div>
       </section>}
 
