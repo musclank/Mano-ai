@@ -2,13 +2,14 @@ import { getManoDatabase } from "@/lib/cloudflare-db";
 
 export const dynamic = "force-dynamic";
 
-const requiredTables = ["users", "sessions", "api_keys"] as const;
+const requiredTables = ["users", "sessions", "api_keys", "auth_rate_limits"] as const;
 const requiredIndexes = [
   "users_email_unique",
   "sessions_user_id_idx",
   "sessions_expiry_idx",
   "api_keys_user_id_idx",
-  "api_keys_active_lookup_idx"
+  "api_keys_active_lookup_idx",
+  "auth_rate_limits_updated_idx"
 ] as const;
 
 export async function GET() {
