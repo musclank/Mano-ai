@@ -8,7 +8,7 @@ export default function DocsPage() {
         <div>
           <div className="eyebrow"><span className="status-dot" /> DOCUMENTATION</div>
           <h1>Quickstart<span className="heading-period">.</span></h1>
-          <p>Start exploring the public Mano AI endpoints.</p>
+          <p>Set up your account, create an API key, and verify authenticated API access.</p>
         </div>
         <div className="catalog-count"><BookOpen size={15} /><span>Preview docs</span></div>
       </div>
@@ -16,9 +16,9 @@ export default function DocsPage() {
         <h2 style={{ fontSize: 22, margin: "0 0 10px" }}>1. Check service health</h2>
         <p style={{ color: "var(--muted)", lineHeight: 1.8 }}>The health endpoint reports whether the application is responding and which capabilities are currently enabled.</p>
         <pre style={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere", padding: 18, borderRadius: 9, background: "var(--surface)", color: "var(--text)", fontSize: 12, lineHeight: 1.8 }}>curl https://mano-ai.papahjahat9999.workers.dev/api/health</pre>
-        <h2 style={{ fontSize: 22, margin: "28px 0 10px" }}>2. Retrieve the model catalogue</h2>
-        <p style={{ color: "var(--muted)", lineHeight: 1.8 }}>This read-only endpoint returns display data. Entries are illustrative and are not verified provider model identifiers.</p>
-        <pre style={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere", padding: 18, borderRadius: 9, background: "var(--surface)", color: "var(--text)", fontSize: 12, lineHeight: 1.8 }}>curl https://mano-ai.papahjahat9999.workers.dev/api/v1/models</pre>
+        <h2 style={{ fontSize: 22, margin: "28px 0 10px" }}>2. Create an API key</h2>
+        <p style={{ color: "var(--muted)", lineHeight: 1.8 }}>Sign in, open API Keys, and create a key. The full secret is shown only once; store it securely.</p>
+        <pre style={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere", padding: 18, borderRadius: 9, background: "var(--surface)", color: "var(--text)", fontSize: 12, lineHeight: 1.8 }}>Open /keys in your Mano AI workspace</pre>
         <div style={{ display: "flex", gap: 10, flexWrap: "wrap", marginTop: 20 }}>
           <Link href="/docs/api" className="button button-dark">API reference <Code2 size={15} /></Link>
           <Link href="/status" className="button button-outline">System status</Link>
@@ -26,7 +26,7 @@ export default function DocsPage() {
       </section>
       <section className="code-card" style={{ padding: 24 }}>
         <div style={{ display: "flex", gap: 10, alignItems: "center", marginBottom: 10 }}><ShieldCheck size={19} style={{ color: "var(--green)" }} /><h2 style={{ margin: 0, fontSize: 19 }}>Before building on Mano AI</h2></div>
-        <p style={{ color: "var(--muted)", lineHeight: 1.8, margin: 0 }}>Authentication, API key issuance, chat completions, provider routing, and usage metering are not available yet. Do not send private data or secrets to these preview endpoints.</p>
+        <p style={{ color: "var(--muted)", lineHeight: 1.8, margin: 0 }}>API key verification is available at GET /api/v1/me. Live model inference, provider routing, and usage metering are still under development.</p>
       </section>
     </main>
   );
