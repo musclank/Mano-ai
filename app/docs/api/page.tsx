@@ -30,8 +30,8 @@ export default function ApiReferencePage() {
       </section>
       <section className="code-card" style={{ padding: 24 }}>
         <div style={{ display: "flex", gap: 10, alignItems: "center", marginBottom: 10 }}><ShieldCheck size={19} style={{ color: "var(--green)" }} /><h2 style={{ margin: 0, fontSize: 19 }}>Not yet supported</h2></div>
-        <p style={{ color: "var(--muted)", lineHeight: 1.8, margin: 0 }}>There are no authenticated endpoints, API key creation/revocation routes, chat completion endpoints, streaming inference, provider routing, usage records, or billing APIs. These are not implied by this preview reference.</p>
-        <div style={{ marginTop: 20 }}><Link href="/keys" className="button button-outline">API key readiness</Link></div>
+        <p style={{ color: "var(--muted)", lineHeight: 1.8, margin: 0 }}>API key bearer authentication is available through GET /api/v1/me. Chat completions, streaming inference, provider routing, usage records, and billing APIs are not yet available.</p>
+        <div style={{ marginTop: 20 }}><Link href="/keys" className="button button-outline">Manage API keys</Link></div>
       </section>
     </main>
   );
