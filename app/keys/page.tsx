@@ -25,6 +25,9 @@ export default function ApiKeysPage() {
   const [error, setError] = useState("");
   const [copied, setCopied] = useState(false);
   const [signedOut, setSignedOut] = useState(false);
+  const [testPrompt, setTestPrompt] = useState("Hello Mano AI. Introduce yourself briefly.");
+  const [testResult, setTestResult] = useState("");
+  const [testingInference, setTestingInference] = useState(false);
 
   const loadKeys = useCallback(async () => {
     setError("");
@@ -78,6 +81,37 @@ export default function ApiKeysPage() {
     } finally { setBusy(false); }
   }
 
+  async function testInference() {
+    if (!newKey?.secret || !testPrompt.trim()) return;
+    setTestingInference(true);
+    setTestResult("");
+    try {
+      const response = await fetch("/api/v1/chat/completions", {
+        method: "POST",
+        headers: {
+          "Authorization": `Bearer ${newKey.secret}`,
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify({
+          model: "@cf/zai-org/glm-4.7-flash",
+          messages: [{ role: "user", content: testPrompt.trim() }],
+          max_tokens: 512
+        })
+      });
+      const data = await response.json() as {
+        choices?: Array<{ message?: { content?: string } }>;
+        error?: { message?: string; code?: string };
+      };
+      if (!response.ok) throw new Error(data.error?.message || `Request failed (${response.status}).`);
+      setTestResult(data.choices?.[0]?.message?.content || "The model returned an empty response.");
+      await loadKeys();
+    } catch (e) {
+      setTestResult(e instanceof Error ? e.message : "Inference test failed.");
+    } finally {
+      setTestingInference(false);
+    }
+  }
+
   async function copySecret() {
     if (!newKey) return;
     try {
@@ -128,6 +162,18 @@ export default function ApiKeysPage() {
           <code style={{flex:"1 1 280px",padding:13,background:"var(--bg)",border:"1px solid var(--line)",borderRadius:8,overflowWrap:"anywhere",color:"var(--green)"}}>{newKey.secret}</code>
           <button className="button button-dark" onClick={copySecret} type="button">{copied ? <Check size={15}/> : <Copy size={15}/>} {copied ? "Copied" : "Copy key"}</button>
         </div>
+      </section>}
+
+      {newKey && <section className="code-card" style={{padding:24,marginBottom:18}}>
+        <div className="eyebrow"><span className="status-dot" /> LIVE MODEL TEST</div>
+        <h2 style={{fontSize:19,margin:"12px 0"}}>Try Mano AI now</h2>
+        <p style={{color:"var(--muted)",fontSize:12,lineHeight:1.7}}>This test uses the new key in this page only. The secret is sent directly to your Mano AI API and is not displayed in the result.</p>
+        <label style={{display:"grid",gap:8,color:"var(--muted)",fontSize:11}}>
+          Your message
+          <textarea value={testPrompt} onChange={e=>setTestPrompt(e.target.value)} rows={3} maxLength={12000} style={{width:"100%",padding:12,border:"1px solid var(--line)",borderRadius:8,background:"var(--bg)",color:"var(--text)",resize:"vertical"}} />
+        </label>
+        <button className="button button-dark" type="button" onClick={()=>void testInference()} disabled={testingInference || !testPrompt.trim()} style={{marginTop:12}}>{testingInference ? "Testing model…" : "Send test message"}</button>
+        {testResult && <div style={{marginTop:16,padding:16,borderRadius:9,background:"var(--surface)",border:"1px solid var(--line)",whiteSpace:"pre-wrap",overflowWrap:"anywhere",fontSize:13,lineHeight:1.7}}>{testResult}</div>}
       </section>}
 
       {error && <div className="auth-message auth-error" role="alert" style={{marginBottom:16}}>{error}</div>}
