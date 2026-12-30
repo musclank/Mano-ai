@@ -1,41 +1,157 @@
 "use client";
 
+import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
-import { KeyRound, ShieldCheck, LockKeyhole } from "lucide-react";
+import { Copy, KeyRound, LockKeyhole, Plus, ShieldCheck, Trash2, Check } from "lucide-react";
+
+type ApiKey = {
+  id: string; name: string; prefix: string; created_at: number;
+  last_used_at: number | null; expires_at: number | null; revoked_at: number | null;
+};
+type NewKey = { id: string; name: string; secret: string; created_at: number; expires_at: number | null };
+
+function dateLabel(value: number | null) {
+  return value ? new Date(value * 1000).toLocaleDateString() : "Never";
+}
 
 export default function ApiKeysPage() {
+  const [keys, setKeys] = useState<ApiKey[]>([]);
+  const [name, setName] = useState("My application");
+  const [expiry, setExpiry] = useState("90");
+  const [newKey, setNewKey] = useState<NewKey | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const [copied, setCopied] = useState(false);
+  const [signedOut, setSignedOut] = useState(false);
+
+  const loadKeys = useCallback(async () => {
+    setError("");
+    try {
+      const response = await fetch("/api/keys", { cache: "no-store", credentials: "same-origin" });
+      const data = await response.json() as { success?: boolean; keys?: ApiKey[] };
+      if (response.status === 401) { setSignedOut(true); return; }
+      if (!response.ok || !data.success) throw new Error("Could not load API keys.");
+      setKeys(data.keys || []);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Could not load API keys.");
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => { void loadKeys(); }, [loadKeys]);
+
+  async function createKey(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setBusy(true); setError(""); setNewKey(null); setCopied(false);
+    try {
+      const response = await fetch("/api/keys", {
+        method: "POST", credentials: "same-origin",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ name, expiresInDays: Number(expiry) })
+      });
+      const data = await response.json() as { success?: boolean; error?: string; key?: NewKey };
+      if (!response.ok || !data.success || !data.key) throw new Error(data.error || "Could not create API key.");
+      setNewKey(data.key);
+      await loadKeys();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Could not create API key.");
+    } finally { setBusy(false); }
+  }
+
+  async function revokeKey(id: string) {
+    if (!window.confirm("Revoke this API key? Applications using it will lose access.")) return;
+    setBusy(true); setError("");
+    try {
+      const response = await fetch("/api/keys", {
+        method: "DELETE", credentials: "same-origin",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id })
+      });
+      const data = await response.json() as { success?: boolean; error?: string };
+      if (!response.ok || !data.success) throw new Error(data.error || "Could not revoke API key.");
+      await loadKeys();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Could not revoke API key.");
+    } finally { setBusy(false); }
+  }
+
+  async function copySecret() {
+    if (!newKey) return;
+    try {
+      await navigator.clipboard.writeText(newKey.secret);
+      setCopied(true);
+    } catch { setError("Clipboard access is unavailable. Select and copy the key manually."); }
+  }
+
+  if (signedOut) return (
+    <main className="models-page"><section className="code-card" style={{padding:28,maxWidth:700}}>
+      <h1>Sign in required.</h1><p style={{color:"var(--muted)"}}>Sign in to create and manage your API keys.</p>
+      <Link href="/login" className="button button-dark">Sign in</Link>
+    </section></main>
+  );
+
   return (
     <main className="models-page">
       <div className="models-heading">
-        <div>
-          <div className="eyebrow"><span className="status-dot" /> DEVELOPER ACCESS</div>
+        <div><div className="eyebrow"><span className="status-dot" /> DEVELOPER ACCESS</div>
           <h1>API keys<span className="heading-period">.</span></h1>
-          <p>Secure access credentials for connecting applications to Mano AI.</p>
+          <p>Create and revoke credentials for future Mano AI API access.</p>
         </div>
-        <div className="catalog-count"><KeyRound size={15} /><span>Coming soon</span></div>
+        <div className="catalog-count"><KeyRound size={15}/><span>Key management</span></div>
       </div>
 
-      <section className="code-card" style={{ maxWidth: 760, padding: 32 }}>
-        <div className="feature-icon" style={{ marginBottom: 22 }}>
-          <LockKeyhole size={20} />
+      <section className="code-card" style={{padding:26,marginBottom:18}}>
+        <div style={{display:"flex",gap:10,alignItems:"center",marginBottom:16}}>
+          <Plus size={18} style={{color:"var(--green)"}}/><h2 style={{margin:0,fontSize:19}}>Create an API key</h2>
         </div>
-        <h2 style={{ fontSize: 27, letterSpacing: "-1px", margin: "0 0 12px" }}>
-          Secure key management is not enabled yet.
-        </h2>
-        <p style={{ color: "var(--muted)", lineHeight: 1.8, maxWidth: 620, margin: "0 0 22px" }}>
-          Mano AI is currently a landing page and illustrative model catalogue.
-          Authentication, key creation, encrypted storage, and provider inference
-          are still being built. No API keys can be created or used here today.
-        </p>
-        <div style={{ display: "flex", alignItems: "flex-start", gap: 12, padding: 16, border: "1px solid var(--line)", borderRadius: 10, color: "var(--muted)", lineHeight: 1.7 }}>
-          <ShieldCheck size={18} style={{ color: "var(--green)", flexShrink: 0, marginTop: 2 }} />
-          <span>Security note: do not paste provider secrets into this page, the model catalogue, or public source code. When key management is implemented, credentials must remain server-side.</span>
-        </div>
-        <div style={{ display: "flex", gap: 12, flexWrap: "wrap", marginTop: 26 }}>
-          <Link href="/models" className="button button-dark">Back to models</Link>
-          <Link href="/" className="button button-outline">Mano AI home</Link>
-        </div>
+        <form onSubmit={createKey} style={{display:"grid",gridTemplateColumns:"1fr 170px auto",gap:12,alignItems:"end"}}>
+          <label style={{display:"grid",gap:8,color:"var(--muted)",fontSize:11}}>Key name
+            <input value={name} onChange={e=>setName(e.target.value)} maxLength={48} required placeholder="Production app" style={{height:44,padding:"0 12px",border:"1px solid var(--line)",borderRadius:8,background:"var(--bg)",color:"var(--text)"}}/>
+          </label>
+          <label style={{display:"grid",gap:8,color:"var(--muted)",fontSize:11}}>Expiration
+            <select value={expiry} onChange={e=>setExpiry(e.target.value)} style={{height:44,padding:"0 10px",border:"1px solid var(--line)",borderRadius:8,background:"var(--bg)",color:"var(--text)"}}>
+              <option value="30">30 days</option><option value="90">90 days</option><option value="365">1 year</option><option value="0">Never</option>
+            </select>
+          </label>
+          <button className="button button-dark" type="submit" disabled={busy || !name.trim()}>{busy ? "Creating…" : "Create key"}</button>
+        </form>
       </section>
+
+      {newKey && <section className="code-card" style={{padding:24,marginBottom:18,borderColor:"rgba(52,211,153,.35)"}}>
+        <div className="eyebrow"><ShieldCheck size={14}/> COPY THIS KEY NOW</div>
+        <h2 style={{fontSize:19,margin:"12px 0"}}>Your secret key is ready.</h2>
+        <p style={{color:"var(--muted)",fontSize:12,lineHeight:1.7}}>This is the only time the full key will be shown. Store it securely; Mano AI saves only its hash.</p>
+        <div style={{display:"flex",gap:10,flexWrap:"wrap",alignItems:"center"}}>
+          <code style={{flex:"1 1 280px",padding:13,background:"var(--bg)",border:"1px solid var(--line)",borderRadius:8,overflowWrap:"anywhere",color:"var(--green)"}}>{newKey.secret}</code>
+          <button className="button button-dark" onClick={copySecret} type="button}>{copied ? <Check size={15}/> : <Copy size={15}/>} {copied ? "Copied" : "Copy key"}</button>
+        </div>
+      </section>}
+
+      {error && <div className="auth-message auth-error" role="alert" style={{marginBottom:16}}>{error}</div>}
+
+      <section className="code-card" style={{padding:24}}>
+        <div style={{display:"flex",justifyContent:"space-between",gap:12,alignItems:"center",marginBottom:18}}>
+          <h2 style={{fontSize:18,margin:0}}>Your keys</h2><span style={{color:"var(--muted)",fontSize:11}}>{keys.length} / 100</span>
+        </div>
+        {loading ? <p style={{color:"var(--muted)"}}>Loading keys…</p> : keys.length === 0 ? <p style={{color:"var(--muted)",fontSize:12}}>No API keys yet. Create one above when you are ready.</p> : <div style={{display:"grid",gap:0}}>
+          {keys.map(key=><div key={key.id} style={{display:"flex",justifyContent:"space-between",alignItems:"center",gap:14,padding:"16px 0",borderTop:"1px solid var(--line)",flexWrap:"wrap"}}>
+            <div style={{minWidth:0,flex:"1 1 240px"}}>
+              <strong style={{fontSize:13}}>{key.name}</strong>
+              <div style={{font:"11px 'DM Mono',monospace",color:"var(--muted)",marginTop:6}}>{key.prefix}••••••••</div>
+              <div style={{fontSize:10,color:"var(--muted)",marginTop:6}}>Created {dateLabel(key.created_at)} · Expires {dateLabel(key.expires_at)} · Last used {dateLabel(key.last_used_at)}</div>
+            </div>
+            <div style={{display:"flex",alignItems:"center",gap:12}}>
+              <span style={{fontSize:10,color:key.revoked_at ? "#fca5a5" : key.expires_at && key.expires_at * 1000 < Date.now() ? "#fbbf24" : "var(--green)"}}>{key.revoked_at ? "Revoked" : key.expires_at && key.expires_at * 1000 < Date.now() ? "Expired" : "Active"}</span>
+              {!key.revoked_at && <button type="button" className="button button-outline" disabled={busy} onClick={()=>void revokeKey(key.id)}><Trash2 size={14}/> Revoke</button>}
+            </div>
+          </div>)}
+        </div>}
+      </section>
+
+      <div className="auth-security"><LockKeyhole size={16}/><span>Secrets are shown once and stored only as SHA-256 hashes. API keys are not yet accepted by inference endpoints; live model access remains disabled.</span></div>
+      <div style={{marginTop:20}}><Link href="/account" className="button button-outline">Back to account</Link></div>
     </main>
   );
 }
