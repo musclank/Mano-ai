@@ -34,6 +34,7 @@ These endpoints do not provide model inference and do not require credentials. T
 - `/security` — current security posture and limitations.
 - `/register` — create an account.
 - `/login` — sign in with an account.
+- `/account` — view the signed-in account and end the session.
 - `/keys` — API key readiness; key creation is not enabled.
 
 ## Cloudflare production deployment
