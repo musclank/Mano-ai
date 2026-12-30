@@ -36,9 +36,9 @@ export function AuthForm({ mode }: AuthFormProps) {
         credentials: "same-origin",
         body: JSON.stringify({ email, password })
       });
-      const data = await response.json() as { success?: boolean; error?: string; emailVerification?: string };
+      const data = await response.json() as { success?: boolean; error?: string; code?: string; emailVerification?: string };
       if (!response.ok || !data.success) {
-        setError(data.error || "Unable to complete your request.");
+        setError(data.code ? `${data.error || "Unable to complete your request."} (${data.code})` : data.error || "Unable to complete your request.");
         return;
       }
 
