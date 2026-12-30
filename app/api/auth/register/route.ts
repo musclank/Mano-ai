@@ -81,7 +81,8 @@ export async function POST(request: Request) {
         }
       }
     );
-  } catch {
+  } catch (error) {
+    console.error("[auth/register] Registration failed:", error);
     return authError(503, "Registration is temporarily unavailable. Check the database setup and try again.");
   }
 }
