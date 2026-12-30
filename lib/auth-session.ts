@@ -1,4 +1,5 @@
 import { getManoDatabase } from "@/lib/cloudflare-db";
+import { hashToken } from "@/lib/auth-crypto";
 
 const SESSION_COOKIE = "mano_session";
 
@@ -26,7 +27,7 @@ export async function getSessionUser(request: Request): Promise<ManoSessionUser 
   const token = readCookie(request, SESSION_COOKIE);
   if (!token || token.length > 200) return null;
 
-  const tokenHash = await sha256(token);
+  const tokenHash = await hashToken(token);
   const db = getManoDatabase();
   const row = await db.prepare(
     `SELECT users.id, users.email
@@ -45,7 +46,7 @@ export async function getSessionUser(request: Request): Promise<ManoSessionUser 
 export async function revokeSession(request: Request): Promise<void> {
   const token = readCookie(request, SESSION_COOKIE);
   if (!token || token.length > 200) return;
-  const tokenHash = await sha256(token);
+  const tokenHash = await hashToken(token);
   const db = getManoDatabase();
   await db.prepare(
     "UPDATE sessions SET revoked_at = ? WHERE token_hash = ? AND revoked_at IS NULL"
