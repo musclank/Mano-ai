@@ -141,7 +141,7 @@ export default function ApiKeysPage() {
         <div style={{display:"flex",gap:10,alignItems:"center",marginBottom:16}}>
           <Plus size={18} style={{color:"var(--green)"}}/><h2 style={{margin:0,fontSize:19}}>Create an API key</h2>
         </div>
-        <form onSubmit={createKey} style={{display:"grid",gridTemplateColumns:"1fr 170px auto",gap:12,alignItems:"end"}}>
+        <form onSubmit={createKey} style={{display:"grid",gridTemplateColumns:"minmax(0,1fr)",gap:14,alignItems:"stretch",width:"100%"}}>
           <label style={{display:"grid",gap:8,color:"var(--muted)",fontSize:11}}>Key name
             <input value={name} onChange={e=>setName(e.target.value)} maxLength={48} required placeholder="Production app" style={{height:44,padding:"0 12px",border:"1px solid var(--line)",borderRadius:8,background:"var(--bg)",color:"var(--text)"}}/>
           </label>
@@ -150,7 +150,7 @@ export default function ApiKeysPage() {
               <option value="30">30 days</option><option value="90">90 days</option><option value="365">1 year</option><option value="0">Never</option>
             </select>
           </label>
-          <button className="button button-dark" type="submit" disabled={busy || !name.trim()}>{busy ? "Creating…" : "Create key"}</button>
+          <button className="button button-dark" type="submit" disabled={busy || !name.trim()} style={{width:"100%",minHeight:48,justifyContent:"center"}}>{busy ? "Creating…" : "Create API key"}</button>
         </form>
       </section>
 
