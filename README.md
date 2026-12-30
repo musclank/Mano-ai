@@ -29,6 +29,12 @@ Build configuration:
 
 Push changes to `main` to trigger the configured Cloudflare production build. No GitHub Actions Cloudflare secrets are required for this Cloudflare Builds integration.
 
+## Production health endpoint
+
+The Worker exposes a no-secret diagnostic endpoint at:
+
+- `GET /api/health` — confirms the application is responding and reports which capabilities are currently implemented. A healthy response does not imply that inference or provider integrations are enabled.
+
 ## Local development
 
 ```bash
