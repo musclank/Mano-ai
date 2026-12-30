@@ -37,3 +37,5 @@
 .auth-back{display:block;text-align:center;margin-top:20px;color:var(--muted);font-size:10px}
 .auth-back:hover{color:var(--text)}
 @media(max-width:640px){.auth-page{padding:100px 16px 65px}.auth-panel{padding:26px 21px}.auth-panel h1{font-size:30px}}
+
+.account-email{padding:15px 16px;border:1px solid var(--line);border-radius:9px;background:var(--bg);font-size:13px;overflow-wrap:anywhere;color:var(--text)}
