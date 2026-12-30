@@ -10,7 +10,7 @@ export default function DevelopersPage() {
         <div>
           <div className="eyebrow"><span className="status-dot" /> DEVELOPER RESOURCES</div>
           <h1>Developers<span className="heading-period">.</span></h1>
-          <p>Explore the read-only API currently available on Mano AI.</p>
+          <p>Explore the public catalogue and authenticated developer endpoints currently available on Mano AI.</p>
         </div>
         <div className="catalog-count"><Code2 size={15} /><span>Preview API</span></div>
       </div>
@@ -19,9 +19,7 @@ export default function DevelopersPage() {
         <div className="feature-icon" style={{ marginBottom: 18 }}><Terminal size={20} /></div>
         <h2 style={{ fontSize: 23, margin: "0 0 10px" }}>Model catalogue endpoint</h2>
         <p style={{ color: "var(--muted)", lineHeight: 1.8 }}>
-          Retrieve the current display catalogue as JSON. This endpoint is public
-          and read-only; it does not perform inference or guarantee that a model
-          can be called through a provider.
+          Retrieve the illustrative display catalogue as JSON. It is public and read-only; it does not perform inference.
         </p>
         <div style={{ display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap", margin: "20px 0" }}>
           <span className="model-badge">GET</span>
@@ -38,9 +36,9 @@ export default function DevelopersPage() {
         </div>
         <ul style={{ color: "var(--muted)", lineHeight: 2, paddingLeft: 20, margin: 0 }}>
           <li>Catalogue entries are illustrative, not live provider data.</li>
-          <li>Authentication and API key issuance are not available.</li>
-          <li>Chat completions, inference, routing, and usage metering are not available.</li>
-          <li>Do not send secrets or private user data to this preview API.</li>
+          <li>API keys can be created and revoked in your signed-in workspace. Bearer authentication is available at GET /api/v1/me.</li>
+          <li>Chat completions, live inference, provider routing, and usage metering are not available.</li>
+          <li>Never expose your API key in browser code or public repositories.</li>
         </ul>
         <div style={{ marginTop: 24 }}>
           <Link href="/keys" className="button button-outline">API key status</Link>
