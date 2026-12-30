@@ -14,12 +14,12 @@ export default function SecurityPage() {
           <li>Session cookies are HttpOnly, Secure, and SameSite=Lax; authentication changes require same-origin requests and use D1-backed rate limits.</li>
           <li>API keys can be created, listed, and revoked from the signed-in account. Full secrets are shown only once.</li>
           <li>Email verification and account recovery are not configured.</li>
-          <li>API keys are not yet accepted by model inference endpoints; live inference remains disabled.</li>
+          <li>API keys authenticate the chat completion endpoint. Requests are limited to 30 per key per minute and 1,024 output tokens per request. Streaming and external provider routing are not enabled.</li>
         </ul>
       </section>
       <section className="code-card" style={{padding:26}}>
         <div style={{display:"flex",gap:10,alignItems:"center",marginBottom:12}}><AlertTriangle size={20} style={{color:"#f59e0b"}}/><h2 style={{margin:0,fontSize:20}}>Remaining security work</h2></div>
-        <p style={{color:"var(--muted)",lineHeight:1.8}}>Before production inference is enabled, add API-key authentication middleware, request-level abuse controls, usage metering, provider secret management, email verification, and account recovery. Never share API key secrets or commit them to source control.</p>
+        <p style={{color:"var(--muted)",lineHeight:1.8}}>Before broad production use, add usage metering and billing controls, external provider secret management, email verification, and account recovery. The current inference endpoint uses Cloudflare Workers AI and its daily account allowance. Never share API key secrets or commit them to source control.</p>
         <div style={{display:"flex",gap:10,flexWrap:"wrap",marginTop:20}}><Link href="/login" className="button button-dark">Sign in</Link><Link href="/keys" className="button button-outline">Manage API keys</Link><Link href="/status" className="button button-outline">View system status</Link></div>
       </section>
     </main>
