@@ -46,9 +46,8 @@ export async function POST(request: Request) {
     const passwordHash = await hashPassword(password);
 
     const inserted = await db.prepare(
-      `INSERT INTO users (id, email, password_hash, email_verified_at, status, created_at, updated_at)
+      `INSERT OR IGNORE INTO users (id, email, password_hash, email_verified_at, status, created_at, updated_at)
        VALUES (?, ?, ?, NULL, 'active', ?, ?)
-       ON CONFLICT(email) DO NOTHING
        RETURNING id`
     ).bind(userId, normalizedEmail, passwordHash, now, now).first<{ id: string }>();
 
